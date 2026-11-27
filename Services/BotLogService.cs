@@ -5,7 +5,7 @@ public class BotLogService
 {
     private const int MessageLimit = 2000;
     private const int MessagesPerTick = 5;
-    private const string Fence = "```";
+    private const string Fence = "``";
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
 
     private readonly DiscordSocketClient _client;
@@ -60,22 +60,26 @@ public class BotLogService
     {
         var dropped = LogFeed.TakeDropped();
         var notice = dropped > 0 ? Texts.Get("botLog.dropped", ("count", dropped)) + "\n" : "";
-        var room = MessageLimit - notice.Length - Fence.Length * 2 - 2;
+        var room = MessageLimit - notice.Length;
         var length = 0;
         var lines = LogFeed.Take(line =>
         {
-            var size = Fit(line, room).Length + 1;
+            var size = Span(line, room).Length + 1;
             if (length > 0 && length + size > room) return false;
             length += size;
             return true;
         });
-        if (lines.Count == 0) return dropped > 0 ? notice.TrimEnd() : null;
-        return $"{notice}{Fence}\n{string.Join("\n", lines.Select(line => Fit(line, room)))}\n{Fence}";
+        var spans = lines.Where(line => !string.IsNullOrWhiteSpace(line)).Select(line => Span(line, room)).ToList();
+        if (spans.Count == 0) return dropped > 0 ? notice.TrimEnd() : null;
+        return notice + string.Join("\n", spans);
     }
 
-    private static string Fit(string line, int room)
+    private static string Span(string line, int room)
     {
-        var clean = line.Replace(Fence, "`​``");
-        return clean.Length < room ? clean : clean[..(room - 2)] + "…";
+        if (string.IsNullOrWhiteSpace(line)) return "";
+        var clean = line.Replace("``", "ˋˋ");
+        if (clean.Length > room - Fence.Length * 2 - 2) clean = clean[..(room - Fence.Length * 2 - 3)] + "…";
+        var padding = clean.StartsWith('`') || clean.EndsWith('`') ? " " : "";
+        return $"{Fence}{padding}{clean}{padding}{Fence}";
     }
 }

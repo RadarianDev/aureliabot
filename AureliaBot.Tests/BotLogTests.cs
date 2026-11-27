@@ -14,10 +14,10 @@ public class BotLogTests : IDisposable
     public void NothingLogged_PostsNothing() => Assert.Null(BotLogService.NextMessage());
 
     [Fact]
-    public void Lines_ArePostedInACodeBlock()
+    public void EachLine_IsItsOwnInlineCodeSpan()
     {
-        _feed.Write("first line\r\nsecond line\n");
-        Assert.Equal("```\nfirst line\nsecond line\n```", BotLogService.NextMessage());
+        _feed.Write("first line\r\n\nsecond line\n");
+        Assert.Equal("``first line``\n``second line``",BotLogService.NextMessage());
         Assert.Null(BotLogService.NextMessage());
     }
 
@@ -27,7 +27,21 @@ public class BotLogTests : IDisposable
         _feed.Write("half");
         Assert.Null(BotLogService.NextMessage());
         _feed.Write(" a line\n");
-        Assert.Equal("```\nhalf a line\n```", BotLogService.NextMessage());
+        Assert.Equal("``half a line``", BotLogService.NextMessage());
+    }
+
+    [Fact]
+    public void ALineEndingInABacktick_IsPadded()
+    {
+        _feed.Write("set to `x`\n");
+        Assert.Equal("`` set to `x` ``", BotLogService.NextMessage());
+    }
+
+    [Fact]
+    public void SingleBackticks_StayAsTheyAre_AndDoubleOnesAreBroken()
+    {
+        _feed.Write("Config reloaded from `config`, ``x``.\n");
+        Assert.Equal("``Config reloaded from `config`, ˋˋxˋˋ.``", BotLogService.NextMessage());
     }
 
     [Fact]
@@ -39,17 +53,16 @@ public class BotLogTests : IDisposable
 
         Assert.True(messages.Count > 1);
         Assert.All(messages, m => Assert.True(m.Length <= 2000));
-        Assert.Equal(300, messages.Sum(m => m.Split('\n').Length - 2));
+        Assert.Equal(300, messages.Sum(m => m.Split('\n').Length));
     }
 
     [Fact]
-    public void ALongLine_IsCut_AndFencesInsideAreBroken()
+    public void ALongLine_IsCut()
     {
-        _feed.Write("``` " + new string('y', 3000) + "\n");
+        _feed.Write(new string('y', 3000) + "\n");
         var message = BotLogService.NextMessage()!;
         Assert.True(message.Length <= 2000);
-        Assert.Equal(2, message.Split("```").Length - 1);
-        Assert.EndsWith("…\n```", message);
+        Assert.EndsWith("…``", message);
     }
 
     [Fact]
@@ -58,7 +71,7 @@ public class BotLogTests : IDisposable
         for (var i = 0; i < 2100; i++) _feed.Write($"line {i}\n");
         var first = BotLogService.NextMessage()!;
         Assert.StartsWith("⚠️ 100 ", first);
-        Assert.Contains("\nline 100\n", first);
+        Assert.Contains("\n``line 100``\n", first);
         Assert.True(first.Length <= 2000);
     }
 }
