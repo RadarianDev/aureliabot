@@ -12,7 +12,7 @@ public sealed class TimestampedWriter : TextWriter
 
     public override Encoding Encoding => _inner.Encoding;
 
-    public static void Install() => Console.SetOut(TextWriter.Synchronized(new TimestampedWriter(Console.Out)));
+    public static void Install() => Console.SetOut(TextWriter.Synchronized(new TimestampedWriter(new LogFeed(Console.Out))));
 
     public override void Write(char value)
     {

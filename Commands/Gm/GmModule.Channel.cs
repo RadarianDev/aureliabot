@@ -10,7 +10,7 @@ public partial class GmModule
         private static readonly HashSet<ChannelRole> TextChannels =
         [
             ChannelRole.News, ChannelRole.Notices, ChannelRole.Dashboard, ChannelRole.Assembly, ChannelRole.Senate, ChannelRole.CampaignLog,
-            ChannelRole.PartyRegistry, ChannelRole.Cabinet, ChannelRole.Gm,
+            ChannelRole.PartyRegistry, ChannelRole.Cabinet, ChannelRole.Gm, ChannelRole.BotLog,
         ];
 
         private static readonly HashSet<ChannelRole> Categories =

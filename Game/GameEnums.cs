@@ -64,7 +64,7 @@ public enum TemplateStatus { Draft, Ready, Archived }
 public enum ChannelRole
 {
     News, Dashboard, Assembly, CampaignLog, PartyRegistry, Cabinet, Gm,
-    FactionCategory, PartyCategory, ArchiveCategory, TurnTracker, GmRole, CabinetRole, Notices, Senate
+    FactionCategory, PartyCategory, ArchiveCategory, TurnTracker, GmRole, CabinetRole, Notices, Senate, BotLog
 }
 
 public static class GameEnumExtensions

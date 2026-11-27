@@ -51,6 +51,7 @@ public class Bot
             .AddSingleton<ForcesPublisher>()
             .AddSingleton<ProjectPublisher>()
             .AddSingleton<ReminderService>()
+            .AddSingleton<BotLogService>()
             .AddSingleton<ServerCleanupService>()
             .BuildServiceProvider();
 
@@ -124,6 +125,7 @@ public class Bot
             Console.WriteLine("[Shutdown] A resolution was still running after two minutes; stopping anyway.");
         try
         {
+            await _services.GetRequiredService<BotLogService>().FlushAsync();
             await _client.StopAsync();
             await _client.LogoutAsync();
         }
@@ -178,6 +180,12 @@ public class Bot
         {
             try { await _services.GetRequiredService<ReminderService>().RunAsync(_stopping.Token); }
             catch (Exception ex) when (!_stopping.IsCancellationRequested) { Console.WriteLine($"[Reminders] Loop stopped: {ex}"); }
+        });
+
+        _ = Task.Run(async () =>
+        {
+            try { await _services.GetRequiredService<BotLogService>().RunAsync(_stopping.Token); }
+            catch (Exception ex) when (!_stopping.IsCancellationRequested) { Console.WriteLine($"[BotLog] Loop stopped: {ex}"); }
         });
 
         _ = Task.Run(async () =>

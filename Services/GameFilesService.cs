@@ -115,6 +115,12 @@ public class GameFilesService : IDisposable
         }
     }
 
+    public int ContentFileCount() => Directory.Exists(ContentFolder) ? ContentFiles().Count() : 0;
+
+    private IEnumerable<string> ContentFiles() =>
+        Directory.EnumerateFiles(ContentFolder, "*.*", SearchOption.AllDirectories)
+            .Where(p => p.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".yml", StringComparison.OrdinalIgnoreCase));
+
     private ContentLoadResult LoadContent()
     {
         if (!Directory.Exists(ContentFolder)) return new([], [], [], 0);
@@ -123,9 +129,7 @@ public class GameFilesService : IDisposable
         var imported = new List<ImportOutcome>();
         var unchanged = 0;
 
-        foreach (var path in Directory.EnumerateFiles(ContentFolder, "*.*", SearchOption.AllDirectories)
-                     .Where(p => p.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".yml", StringComparison.OrdinalIgnoreCase))
-                     .OrderBy(p => p, StringComparer.Ordinal))
+        foreach (var path in ContentFiles().OrderBy(p => p, StringComparer.Ordinal))
         {
             string text;
             try

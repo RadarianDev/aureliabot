@@ -709,6 +709,15 @@ gm:
       ⚠️ The config was not reloaded; the old one stays in force.
       {error}
     contentUnchanged: "Content: all {count} file(s) in `{folder}` are already loaded."
+  version:
+    built: "Running a build of commit `{commit}`, started {started} ({relative})."
+    builtUnknown: "Running a build with no commit recorded (it was built outside a git checkout), started {started} ({relative})."
+    checkout: "The checkout in `{folder}` is at commit `{commit}` on `{branch}`."
+    checkoutDetached: "The checkout in `{folder}` is at commit `{commit}`, on no branch."
+    noCheckout: "`{folder}` is not a git checkout, so there is nothing to compare the build with."
+    current: "✅ The running build matches the checkout."
+    stale: "⚠️ The checkout is at a different commit from the running build: rebuild and restart the bot to run it."
+    content: "Content: {count} file(s) in `{folder}`. Compare the commit with GitHub to see whether the pull got everything."
   undo:
     noSnapshot: "There is no snapshot to restore."
     restored: "Restored the snapshot from {when}. It is {label} again, and the schedule is **paused**."
@@ -977,6 +986,9 @@ setup:
     parties: "parties"
     cabinetRole: "the Cabinet role"
     failed: "{what}: {error}"
+
+botLog:
+  dropped: "⚠️ {count} log line(s) were dropped: they came in faster than they could be posted."
 
 content:
   autocomplete: "{id} · {kind} · {status}"

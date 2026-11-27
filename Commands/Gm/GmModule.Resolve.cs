@@ -108,7 +108,33 @@ public partial class GmModule
         await FollowupAsync(Display.Truncate($"{configText}\n{contentText}"), ephemeral: true);
     }
 
-    [SlashCommand("undo", "Restore the snapshot taken before the last resolution, and pause")]
+    [SlashCommand("version", "Show which commit the running bot was built from, and whether the checkout has moved on")]
+    public async Task VersionAsync()
+    {
+        var root = Path.GetDirectoryName(_gameFiles.ContentFolder)!;
+        var checkout = BuildInfo.ReadCheckout(root);
+        var started = ("started", (object)Timestamp(BuildInfo.StartedAt, 'f'));
+        var relative = ("relative", (object)Timestamp(BuildInfo.StartedAt, 'R'));
+        var lines = new List<string>
+        {
+            BuildInfo.Commit is { } built
+                ? Texts.Get("gm.version.built", ("commit", BuildInfo.Short(built)), started, relative)
+                : Texts.Get("gm.version.builtUnknown", started, relative),
+            checkout is null
+                ? Texts.Get("gm.version.noCheckout", ("folder", root))
+                : checkout.Branch is { } branch
+                    ? Texts.Get("gm.version.checkout", ("folder", root), ("commit", BuildInfo.Short(checkout.Commit)), ("branch", branch))
+                    : Texts.Get("gm.version.checkoutDetached", ("folder", root), ("commit", BuildInfo.Short(checkout.Commit))),
+        };
+        if (checkout is not null && BuildInfo.Commit is { } running)
+            lines.Add(string.Equals(checkout.Commit, running, StringComparison.OrdinalIgnoreCase)
+                ? Texts.Get("gm.version.current")
+                : Texts.Get("gm.version.stale"));
+        lines.Add(Texts.Get("gm.version.content", ("count", _gameFiles.ContentFileCount()), ("folder", _gameFiles.ContentFolder)));
+        await RespondAsync(string.Join("\n", lines), ephemeral: true);
+    }
+
+    [SlashCommand("undo","Restore the snapshot taken before the last resolution, and pause")]
     public async Task UndoAsync()
     {
         var latest = _snapshots.List().FirstOrDefault();
