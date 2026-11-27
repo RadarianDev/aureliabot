@@ -478,7 +478,7 @@ help:
     A faction in a party with no cabinet seat is in opposition, and has one opposition action a season: `/opposition question` to question a minister, or `/bill propose` to put a private bill to the Assembly (one a year). `/opposition condemn` secretly backs *For* or *Against* on a live crisis, revealed when it resolves: being right where the minister was wrong earns popularity, being wrong where the minister was right costs it. `/opposition whipcount` secretly predicts that a cabinet member will break from the government's line on a bill under vote: it is revealed at the count, earning popularity if right and costing some if wrong.
   voting: |-
     ## Voting
-    Each faction votes all its seats one way, with the buttons on the post in #assembly, `/vote`, or from `/me`. A bill passes when more seats vote for it than against; a tie fails. On bills and cabinets, if you don't vote and you're in a party, your seats follow the first of your party's factions to vote Yes or No; `/me` shows which way that is, and you're told privately when it happens. Voting yourself, even to abstain, keeps your own vote, and no-confidence motions are never followed. Votes are secret until the count: only then are the totals and each faction's vote published. Voting Yes on a bill takes its side of the issue as your stance once the vote is counted, No the other side. Cabinet and no-confidence votes stay open until the end of the next turn. Any faction outside the cabinet can table a motion of no confidence with `/noconfidence`; it goes to a vote once its backers hold a sixth of the seats.
+    Each faction votes all its seats one way, with the buttons on the post in #assembly, `/vote`, or from `/me`. A bill passes when more seats vote for it than against; a tie fails. On bills and cabinets, if you don't vote and you're in a party, your seats follow the first of your party's factions to vote Aye or Nay; `/me` shows which way that is, and you're told privately when it happens. Voting yourself, even to abstain, keeps your own vote, and no-confidence motions are never followed. Votes are secret until the count: only then are the totals and each faction's vote published. Voting Aye on a bill takes its side of the issue as your stance once the vote is counted, Nay the other side. Cabinet and no-confidence votes stay open until the end of the next turn. Any faction outside the cabinet can table a motion of no confidence with `/noconfidence`; it goes to a vote once its backers hold a sixth of the seats.
   ministries: |-
     ## Ministries
     The King appoints a Chancellor, who names four ministers with `/chancellor nominate`: Treasury, War, Interior, and Commerce and Labor. The Assembly then approves the cabinet. The Chancellor alone puts government bills before the Assembly, one a turn, with `/bill propose`. A crisis goes to the minister of its ministry (the Chancellor if the ministry is empty), who picks an answer with `/crisis respond` before the next resolution: leaning with the people of its province gains popularity, against them costs it, and an answer the purse cannot pay goes wrong. The Treasury divides the yearly budget each Winter with `/treasury allocate` and grants from the reserve with `/treasury grant`; War and Interior raise, train and station their units with `/war` and `/interior`, and Interior can order a crackdown; a project's minister starts ministerial projects with `/ministry project` and sets their spending with `/ministry fund`. Ministers also answer questions; `/ministry status` shows a ministry's purse and business, and `/ministry resign` steps down.
@@ -1810,12 +1810,12 @@ cabinet:
     chancellor: "**Chancellor:** {holder}"
     ministry: "**{ministry}:** {holder}"
   button:
-    yes: "Yes"
-    no: "No"
+    yes: "Aye!"
+    no: "Nay!"
     abstain: "Abstain"
   choice:
-    yes: "Yes"
-    no: "No"
+    yes: "Aye"
+    no: "Nay"
     abstain: "Abstain"
   post:
     heading: "## 🏛️ Approval of the cabinet"
@@ -1823,14 +1823,14 @@ cabinet:
     headingRejected: "## 🏛️ Approval of the cabinet · ❌ Rejected"
     headingWithdrawn: "## 🏛️ ~~Approval of the cabinet~~ · Withdrawn"
     meta: "-# Laid before the Assembly by {chancellor}, who asks it to approve this cabinet"
-    tally: "**Assembly** Ayes {yes} · Noes {no} · Abstaining {abstain}"
-    due: "-# 🗳️ The division is counted {due}. It carries with more Ayes than Noes. Every faction votes all its seats, party members who don't vote follow their party, and votes are secret until then."
+    tally: "**Assembly** Ayes {yes} · Nays {no} · Abstaining {abstain}"
+    due: "-# 🗳️ The division is counted {due}. It carries with more Ayes than Nays. Every faction votes all its seats, party members who don't vote follow their party, and votes are secret until then."
   result:
     approved: |-
-      🏛️ **The cabinet is approved.** The Assembly approves the cabinet of {chancellor}, {yes} Ayes to {no} Noes.
+      🏛️ **The cabinet is approved.** The Assembly approves the cabinet of {chancellor}, {yes} Ayes to {no} Nays.
       -# Abstaining: {abstain} · the new cabinet takes office at once.
     rejected: |-
-      🏛️ **The cabinet is rejected.** The Assembly rejects the cabinet of {chancellor}, {yes} Ayes to {no} Noes.
+      🏛️ **The cabinet is rejected.** The Assembly rejects the cabinet of {chancellor}, {yes} Ayes to {no} Nays.
       -# Abstaining: {abstain} · the sitting cabinet stays in office.
   proclaim:
     appointedSitting: "His Majesty King Arthas II appoints {faction} Chancellor of Aurelia, to take the vacant seat at the head of His Majesty's government at once."
@@ -1862,9 +1862,9 @@ cabinet:
   private:
     nominated: "{chancellor} has nominated you for the {ministry}. The Assembly votes on the cabinet, counted {due}."
     appointed: "His Majesty has appointed you Chancellor. Name your ministers with `/chancellor nominate`; the Assembly then votes on them."
-    rejected: "The Assembly rejected your cabinet (Yes {yes}, No {no}). You may nominate again with `/chancellor nominate`."
+    rejected: "The Assembly rejected your cabinet ({yes} Ayes, {no} Nays). You may nominate again with `/chancellor nominate`."
   alert:
-    rejected: "The Assembly rejected the cabinet of {chancellor} (Yes {yes}, No {no}). The sitting cabinet stays; the Chancellor may nominate again."
+    rejected: "The Assembly rejected the cabinet of {chancellor} ({yes} Ayes, {no} Nays). The sitting cabinet stays; the Chancellor may nominate again."
     postFailed: "Could not post for {source}: {error}"
 
 ministry:
@@ -2037,7 +2037,7 @@ noConfidence:
     lapses: "-# Signed by {signers} · lapses {when} unless it reaches the threshold."
     signers: "-# Signed by {signers}"
     voting: "-# 🗳️ It carries only with more than half of the {filled} filled seats, {needed} Ayes, so abstentions and absences count against it. The division is counted {when}. Votes are secret until then."
-    tally: "**Assembly** Ayes {yes} · Noes {no}"
+    tally: "**Assembly** Ayes {yes} · Nays {no}"
     lapsed: "-# It gathered {supporters} of the {threshold} seats needed, and lapses without a division."
   result:
     lapsed: "The motion of no confidence tabled by {tabler} lapses without reaching the Assembly."
@@ -2069,8 +2069,12 @@ assembly:
     private: "private"
     override: "returned"
   choice:
-    yes: "Yes"
-    no: "No"
+    yes: "Aye"
+    no: "Nay"
+    abstain: "Abstain"
+  button:
+    yes: "Aye!"
+    no: "Nay!"
     abstain: "Abstain"
   cancelledPreElection: "The turn became a pre-election, so no bill can be voted on."
   cancelled: |-
@@ -2095,8 +2099,8 @@ assembly:
     meta: "-# {issue} · leans {lean} · a {kind} bill moved by {sponsor}"
     motion: "> *{motion}*"
     closes: "-# 🗳️ The division is counted at the next resolution, {when}. Votes are secret until then."
-    assemblyTally: "**Assembly** Ayes {yes} · Noes {no} · Abstaining {abstain}"
-    senateTally: "**Senate** Ayes {yes} · Noes {no} · Abstaining {abstain}"
+    assemblyTally: "**Assembly** Ayes {yes} · Nays {no} · Abstaining {abstain}"
+    senateTally: "**Senate** Ayes {yes} · Nays {no} · Abstaining {abstain}"
     overrideNote: "-# ↩️ The Senate returned this bill. Only the Assembly votes now, and it needs {percent}% of the votes cast to become law."
   division:
     line: "-# {groups}"
@@ -2105,26 +2109,26 @@ assembly:
     groupFollowing: "{side}: {following}, following the party"
     groupAndFollowing: "{side}: {voters}, and {following} following the party"
     ayes: "Ayes"
-    noes: "Noes"
+    noes: "Nays"
     abstaining: "Abstaining"
   result:
     returned: |-
-      📜 **{bill} is returned by the Senate.** The Assembly carried it, {yes} Ayes to {no} Noes, but the Senate sends it back.
+      📜 **{bill} is returned by the Senate.** The Assembly carried it, {yes} Ayes to {no} Nays, but the Senate sends it back.
       -# Abstaining: {abstain} · it comes back to the Assembly next turn and needs {percent}% of the votes cast to become law.
     passed: |-
-      📜 **{bill} becomes law.** The Assembly carries it, {yes} Ayes to {no} Noes.
+      📜 **{bill} becomes law.** The Assembly carries it, {yes} Ayes to {no} Nays.
       -# Abstaining: {abstain}
     rejected: |-
-      📜 **{bill} is rejected.** The Assembly throws it out, {yes} Ayes to {no} Noes.
+      📜 **{bill} is rejected.** The Assembly throws it out, {yes} Ayes to {no} Nays.
       -# Abstaining: {abstain} · it rests until {season}; other bills on its issue can still be proposed.
     senateConcurs: |-
-      🏛️ **The Senate concurs in {bill}**, {yes} Ayes to {no} Noes.
+      🏛️ **The Senate concurs in {bill}**, {yes} Ayes to {no} Nays.
       -# Abstaining: {abstain}
     senateReturns: |-
-      🏛️ **The Senate returns {bill} to the Assembly**, {yes} Ayes to {no} Noes.
+      🏛️ **The Senate returns {bill} to the Assembly**, {yes} Ayes to {no} Nays.
       -# Abstaining: {abstain} · the Assembly votes on it again next turn, and needs {percent}% of the votes cast to override the Senate.
     senateMoot: |-
-      🏛️ **The Senate on {bill}:** {yes} Ayes to {no} Noes.
+      🏛️ **The Senate on {bill}:** {yes} Ayes to {no} Nays.
       -# Abstaining: {abstain} · the Assembly had already rejected it.
   alert:
     postFailed: "An Assembly post failed: {error}"
@@ -2421,7 +2425,7 @@ agenda:
   votes:
     heading: "**Open votes**"
     none: "No vote is open."
-    tally: "{yes} Yes, {no} No, {abstain} abstaining (seats)"
+    tally: "{yes} Ayes, {no} Nays, {abstain} abstaining (seats)"
     reading: "- Bill: {bill} · {tally} · counted {due}"
     noConfidence: "- No confidence, tabled by {tabler} · {tally} · counted {due}"
     gathering: "- No confidence, tabled by {tabler} · gathering signatures: {supporters} of {threshold} · lapses {until}"

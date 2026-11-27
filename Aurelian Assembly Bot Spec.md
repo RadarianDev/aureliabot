@@ -1125,7 +1125,7 @@ A poll reads, for example: "Across the kingdom, Social Reform is *a burning ques
 
 **Voice.** Everything the bot posts publicly is written in the world's voice. The resolution summary reads as the news of the season. GM acts (appointing a Chancellor, imposing a cabinet, summoning the Assembly after an election, `/gm proclaim`) are posted as royal proclamations, under the heading "By His Majesty's Command". Campaign days are dispatches from the hustings. GM alerts and private errors stay plain.
 
-**Channels.** The GM sets each channel with `/gm channel set`. The ids are stored in the database, and every game channel is allowed by the command whitelist.
+**Channels.** The GM sets each channel with `/gm channel set`. The ids are stored in the database, and every game channel is allowed by the command whitelist. Every faction chat, party chat and party foreign affairs channel is allowed too, without being added to it.
 
 - **#news:** the daily resolution summary, events (with a briefing on any new issue or bill), crises and their outcomes, laws, projects begun and finished, crackdown results, royal proclamations, resignations, parties founded and dissolved, manifestos and election results.
 - **#notices:** short notices that aren't news: factions registered or returning, GM commendations, withdrawn crises and corrected content. Until it is set, these go to #news.

@@ -45,11 +45,18 @@ public class AssemblyPublisher
         _ => Texts.Get("assembly.choice.abstain"),
     };
 
+    public static string ButtonLabel(VoteChoice choice) => choice switch
+    {
+        VoteChoice.Yes => Texts.Get("assembly.button.yes"),
+        VoteChoice.No => Texts.Get("assembly.button.no"),
+        _ => Texts.Get("assembly.button.abstain"),
+    };
+
     public static MessageComponent VoteButtons(Func<VoteChoice, string> id, bool disabled = false) =>
         new ComponentBuilder()
-            .WithButton(ChoiceName(VoteChoice.Yes), id(VoteChoice.Yes), ButtonStyle.Success, disabled: disabled)
-            .WithButton(ChoiceName(VoteChoice.No), id(VoteChoice.No), ButtonStyle.Danger, disabled: disabled)
-            .WithButton(ChoiceName(VoteChoice.Abstain), id(VoteChoice.Abstain), ButtonStyle.Secondary, disabled: disabled)
+            .WithButton(ButtonLabel(VoteChoice.Yes), id(VoteChoice.Yes), ButtonStyle.Success, disabled: disabled)
+            .WithButton(ButtonLabel(VoteChoice.No), id(VoteChoice.No), ButtonStyle.Danger, disabled: disabled)
+            .WithButton(ButtonLabel(VoteChoice.Abstain), id(VoteChoice.Abstain), ButtonStyle.Secondary, disabled: disabled)
             .Build();
 
     public static MessageComponent ReadingButtons(long readingId) => VoteButtons(c => ReadingVoteButtonId(c, readingId));

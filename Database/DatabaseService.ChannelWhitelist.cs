@@ -55,7 +55,10 @@ public partial class DatabaseService
         if (Convert.ToInt64(total.ExecuteScalar()) == 0) return true;
 
         var match = conn.CreateCommand();
-        match.CommandText = "SELECT COUNT(*) FROM whitelisted_channels WHERE guild_id = $guild AND channel_id = $channel;";
+        match.CommandText = @"
+            SELECT EXISTS (SELECT 1 FROM whitelisted_channels WHERE guild_id = $guild AND channel_id = $channel)
+                OR EXISTS (SELECT 1 FROM factions WHERE private_channel_id = $channel)
+                OR EXISTS (SELECT 1 FROM parties WHERE channel_id = $channel OR foreign_channel_id = $channel);";
         match.Parameters.AddWithValue("$guild", guildId.ToString());
         match.Parameters.AddWithValue("$channel", channelId.ToString());
         return Convert.ToInt64(match.ExecuteScalar()) > 0;

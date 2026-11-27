@@ -18,7 +18,7 @@ public class VoteModule : InteractionModuleBase<SocketInteractionContext>
     [RequireFaction]
     public async Task VoteAsync(
         [Summary("subject", "The open vote"), Autocomplete(typeof(VoteSubjectAutocomplete))] string subject,
-        [Summary("choice", "Yes, No or Abstain")] VoteChoice choice)
+        [Summary("choice", "Aye, Nay or Abstain")] VoteChoice choice)
     {
         if (VoteSubjectAutocomplete.Parse(subject) is not { } parsed)
         {

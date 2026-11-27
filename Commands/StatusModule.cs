@@ -76,9 +76,9 @@ public class StatusModule : InteractionModuleBase<SocketInteractionContext>
         void VoteRow(Func<VoteChoice, string> id)
         {
             if (row >= 5) return;
-            buttons.WithButton(Texts.Get("assembly.choice.yes"), id(VoteChoice.Yes), ButtonStyle.Success, row: row);
-            buttons.WithButton(Texts.Get("assembly.choice.no"), id(VoteChoice.No), ButtonStyle.Danger, row: row);
-            buttons.WithButton(Texts.Get("assembly.choice.abstain"), id(VoteChoice.Abstain), ButtonStyle.Secondary, row: row);
+            buttons.WithButton(AssemblyPublisher.ButtonLabel(VoteChoice.Yes), id(VoteChoice.Yes), ButtonStyle.Success, row: row);
+            buttons.WithButton(AssemblyPublisher.ButtonLabel(VoteChoice.No), id(VoteChoice.No), ButtonStyle.Danger, row: row);
+            buttons.WithButton(AssemblyPublisher.ButtonLabel(VoteChoice.Abstain), id(VoteChoice.Abstain), ButtonStyle.Secondary, row: row);
             row++;
         }
 

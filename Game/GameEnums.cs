@@ -30,7 +30,12 @@ public enum NoConfidenceStatus { Gathering, Voting, Passed, Failed, Lapsed, Canc
 
 public enum VoteSubject { Reading, NoConfidence, Cabinet }
 
-public enum VoteChoice { Yes, No, Abstain }
+public enum VoteChoice
+{
+    [Discord.Interactions.ChoiceDisplay("Aye")] Yes,
+    [Discord.Interactions.ChoiceDisplay("Nay")] No,
+    Abstain,
+}
 
 public enum CabinetKind { Sitting, Nominated }
 
