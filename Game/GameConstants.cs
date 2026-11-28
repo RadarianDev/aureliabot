@@ -79,6 +79,12 @@ public sealed record LawConstants
     public double SponsorFactor { get; init; }
 }
 
+public sealed record ReminderConstants
+{
+    public double LeadHours { get; init; } = 12;
+    public double VotesClosingHours { get; init; } = 1;
+}
+
 public sealed record GovernmentConstants
 {
     public int BillsPerSeason { get; init; }
@@ -231,6 +237,7 @@ public sealed record GameConstants
     public string ResolutionTime { get; init; } = "08:00";
     public string TimeZone { get; init; } = "UTC";
     public double MinHoursBetweenResolutions { get; init; }
+    public ReminderConstants Reminders { get; init; } = new();
     public int PreElectionDays { get; init; }
     public int SeasonsPerTerm { get; init; }
     public PopularityConstants Popularity { get; init; } = new();

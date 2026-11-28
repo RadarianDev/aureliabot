@@ -97,7 +97,11 @@ public partial class GmModule
             }
             _data.SaveGameState(updated);
             _data.Log(LogKinds.GmOverride, "gm set", $"{field.Name}: {oldValue} -> {field.Get(updated)}", Context.User.Id);
-            if (field.MovesCalendar) _turnTracker.RequestCurrent();
+            if (field.MovesCalendar)
+            {
+                _turnTracker.RequestCurrent();
+                _ = Task.Run(_publisher.RefreshScheduleAsync);
+            }
             return Task.FromResult(field.MovesCalendar
                 ? Texts.Get("gm.set.changedWithSchedule",
                     ("field", field.Name), ("from", oldValue), ("to", field.Get(updated)), ("next", NextResolutionText(updated)))

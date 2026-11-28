@@ -6,6 +6,15 @@ public enum HelpTopic { Basics, Parties, Campaigning, Opposition, Voting, Minist
 
 public enum FactionRole { Government, Opposition, Independent }
 
+public enum ReminderSetting
+{
+    [ChoiceDisplay("Default")] Default,
+    [ChoiceDisplay("Off")] Off,
+    [ChoiceDisplay("2 hours before")] TwoHours,
+    [ChoiceDisplay("12 hours before")] TwelveHours,
+    [ChoiceDisplay("24 hours before")] TwentyFourHours,
+}
+
 public static class FactionRoles
 {
     public static FactionRole Of(DatabaseService data, Faction faction) => data.RoleOf(faction.UserId);
@@ -24,8 +33,14 @@ public class StatusModule : InteractionModuleBase<SocketInteractionContext>
 
     [SlashCommand("me", "Your turn at a glance: what is pending and what you can do")]
     [RequireFaction]
-    public async Task MeAsync()
+    public async Task MeAsync(
+        [Summary("reminders", "How long before each resolution to remind you of what is waiting on you")] ReminderSetting? reminders = null)
     {
+        if (reminders is { } setting)
+        {
+            await SetRemindersAsync(setting);
+            return;
+        }
         var faction = _data.GetFaction(Context.User.Id)!;
         var state = _data.GetGameState();
         var party = faction.PartyId is { } partyId ? _data.GetParty(partyId) : null;
@@ -183,9 +198,33 @@ public class StatusModule : InteractionModuleBase<SocketInteractionContext>
             sb.AppendLine(NextSteps(faction, state));
         }
 
+        sb.AppendLine();
+        sb.AppendLine(ReminderLine(_data.GetReminderLead(faction.UserId)));
+
         await RespondAsync(Display.Truncate(sb.ToString()), components: row > 0 ? buttons.Build() : null,
             ephemeral: true, allowedMentions: AllowedMentions.None);
     }
+
+    private async Task SetRemindersAsync(ReminderSetting setting)
+    {
+        int? hours = setting switch
+        {
+            ReminderSetting.Off => 0,
+            ReminderSetting.TwoHours => 2,
+            ReminderSetting.TwelveHours => 12,
+            ReminderSetting.TwentyFourHours => 24,
+            _ => null,
+        };
+        _data.SetReminderLead(Context.User.Id, hours);
+        await RespondAsync(ReminderLine(hours), ephemeral: true);
+    }
+
+    private string ReminderLine(int? hours) => hours switch
+    {
+        null => Texts.Get("me.reminders.default", ("hours", Display.Number(_constants.Current.Reminders.LeadHours))),
+        0 => Texts.Get("me.reminders.off"),
+        _ => Texts.Get("me.reminders.hours", ("hours", hours.Value)),
+    };
 
     private static string NextSteps(Faction faction, GameState state)
     {

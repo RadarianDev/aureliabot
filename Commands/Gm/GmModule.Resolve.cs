@@ -8,7 +8,9 @@ public partial class GmModule
     [SlashCommand("resolve", "Control the resolution schedule: run now, delay, pause or resume")]
     public async Task ResolveAsync(
         [Summary("action", "What to do")] ResolveAction action,
-        [Summary("hours", "Hours to delay the next resolution (delay only)")] double? hours = null)
+        [Summary("hours", "Hours to delay the next resolution (delay only)")] double? hours = null,
+        [Summary("reason", "A reason to give the players in the notice (delay, pause and resume)")] string? reason = null,
+        [Summary("announce", "Post a public notice of the change (delay, pause and resume; default yes)")] bool announce = true)
     {
         switch (action)
         {
@@ -51,6 +53,8 @@ public partial class GmModule
                 }
                 _data.Log(LogKinds.GmOverride, "gm resolve delay", $"Delayed the next resolution by {hours} h.", Context.User.Id);
                 await FollowupAsync(Texts.Get("gm.resolve.delayed", ("hours", hours.Value), ("when", NextResolutionText(delayed))), ephemeral: true);
+                if (announce) await AnnounceScheduleAsync(Texts.Get("news.schedule.postponed", ("when", Display.NextResolution(delayed))), reason);
+                await _publisher.RefreshScheduleAsync();
                 return;
 
             case ResolveAction.Pause:
@@ -64,6 +68,8 @@ public partial class GmModule
                 _data.Log(LogKinds.GmOverride, "gm resolve pause", "Paused the schedule.", Context.User.Id);
                 _turnTracker.RequestCurrent();
                 await RespondAsync(Texts.Get("gm.resolve.paused"), ephemeral: true);
+                if (announce) await AnnounceScheduleAsync(Texts.Get("news.schedule.paused"), reason);
+                await _publisher.UpdateDashboardAsync();
                 return;
 
             case ResolveAction.Resume:
@@ -87,8 +93,18 @@ public partial class GmModule
                         ? Texts.Get("gm.resolve.resumedOverdue", ("next", NextResolutionText(resumed)))
                         : Texts.Get("gm.resolve.resumed", ("next", NextResolutionText(resumed))),
                     ephemeral: true);
+                if (announce) await AnnounceScheduleAsync(Texts.Get("news.schedule.resumed", ("when", Display.NextResolution(resumed))), reason);
+                await _publisher.RefreshScheduleAsync();
                 return;
         }
+    }
+
+    private async Task AnnounceScheduleAsync(string notice, string? reason)
+    {
+        var text = string.IsNullOrWhiteSpace(reason)
+            ? notice
+            : notice + "\n" + Texts.Get("news.schedule.reason", ("reason", reason.Trim().ReplaceLineEndings("\n> ")));
+        await _publisher.PostAsync(ChannelRole.Notices, text, "gm resolve");
     }
 
     [SlashCommand("reload", "Reload config/ and load any new or changed files from content/")]

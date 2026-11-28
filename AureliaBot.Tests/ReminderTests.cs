@@ -35,7 +35,7 @@ public class ReminderTests : AssemblyTestBase
     [Fact]
     public async Task NothingIsSent_BeforeTwelveHoursAhead_OrWhilePaused()
     {
-        Assert.Equal(0, await TickAt(Next - ReminderService.Lead - TimeSpan.FromMinutes(1)));
+        Assert.Equal(0, await TickAt(Next - TimeSpan.FromHours(C.Reminders.LeadHours) - TimeSpan.FromMinutes(1)));
 
         Db.SaveGameState(Db.GetGameState() with { Paused = true });
         Assert.Equal(0, await TickAt(Next - TimeSpan.FromHours(1)));
@@ -90,6 +90,75 @@ public class ReminderTests : AssemblyTestBase
 
         Db.SaveGameState(Db.GetGameState() with { ResolutionNumber = Db.GetGameState().ResolutionNumber + 1 });
         Assert.Equal(first, await TickAt(Next - TimeSpan.FromHours(6)));
+    }
+
+    [Fact]
+    public async Task EachFaction_IsRemindedAtItsOwnLead_OrNotAtAll()
+    {
+        Db.SetReminderLead(Chancellor, 24);
+        Db.SetReminderLead(Opposer, 2);
+        Db.SetReminderLead(Backbencher, 0);
+
+        await TickAt(Next - TimeSpan.FromHours(20));
+        Assert.Single(_sent[Chancellor]);
+        Assert.False(_sent.ContainsKey(Minister));
+
+        await TickAt(Next - TimeSpan.FromHours(6));
+        Assert.Single(_sent[Minister]);
+        Assert.False(_sent.ContainsKey(Opposer));
+
+        await TickAt(Next - TimeSpan.FromHours(1.5));
+        Assert.Single(_sent[Opposer]);
+        Assert.Single(_sent[Chancellor]);
+        Assert.False(_sent.ContainsKey(Backbencher));
+
+        Db.SetReminderLead(Opposer, null);
+        Assert.Null(Db.GetReminderLead(Opposer));
+        Assert.Equal(0, Db.GetReminderLead(Backbencher));
+    }
+
+    [Fact]
+    public async Task ALongDelay_RemindsAgain_NearTheNewTime()
+    {
+        await TickAt(Next - TimeSpan.FromHours(6));
+        var first = _sent[Chancellor].Count;
+
+        Db.SaveGameState(Db.GetGameState() with { NextResolutionAt = Next.AddHours(24) });
+        Assert.Equal(0, await TickAt(Next - TimeSpan.FromHours(13)));
+        await TickAt(Next - TimeSpan.FromHours(6));
+
+        Assert.Equal(first + 1, _sent[Chancellor].Count);
+        Assert.Contains(Display.NextResolution(Db.GetGameState()), _sent[Chancellor][^1]);
+    }
+
+    [Fact]
+    public async Task AnHourBefore_OnlyThoseWhoHaveNotVoted_ArePinged()
+    {
+        var reading = Propose(Chancellor, "ten_hours");
+        Resolve();
+        Vote(VoteSubject.Reading, reading.Id, Opposer, VoteChoice.Yes);
+        await TickAt(Next - TimeSpan.FromHours(6));
+        _sent.Clear();
+
+        await TickAt(Next - TimeSpan.FromMinutes(30));
+        await TickAt(Next - TimeSpan.FromMinutes(20));
+
+        var closing = Texts.Get("reminders.votesClosing", ("faction", Display.Faction(Db, Chancellor)), ("when", Display.NextResolution(Db.GetGameState())));
+        Assert.StartsWith(closing, SentTo(Chancellor));
+        Assert.Contains(Texts.Get("me.readingVote", ("bill", Db.GetBill("ten_hours")!.Title)), SentTo(Chancellor));
+        Assert.False(_sent.ContainsKey(Opposer));
+    }
+
+    [Fact]
+    public async Task TheVotesPing_IsNotSentAlongsideAFreshReminder()
+    {
+        var reading = Propose(Chancellor, "ten_hours");
+        Resolve();
+
+        await TickAt(Next - TimeSpan.FromMinutes(30));
+
+        Assert.Contains(Texts.Get("reminders.heading", ("faction", Display.Faction(Db, Chancellor)), ("when", Display.NextResolution(Db.GetGameState()))), SentTo(Chancellor));
+        Assert.Equal(0, await TickAt(Next - TimeSpan.FromMinutes(20)));
     }
 
     [Fact]

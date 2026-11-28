@@ -451,6 +451,10 @@ me:
   independentPreElection: "You are independent, and only parties stand in elections: `/party apply` to join one this season."
   independent: "You are independent. Parties can be joined in the pre-election, {preElection}."
   member: "Talk with your party, and see `/help` for what you can do."
+  reminders:
+    default: "-# Reminders: {hours} hours before each resolution (the default). Change with `/me reminders:`."
+    hours: "-# Reminders: {hours} hours before each resolution. Change with `/me reminders:`."
+    off: "-# Reminders: off. You will get no reminders and no votes-closing pings. Change with `/me reminders:`."
 
 help:
   basics: |-
@@ -1532,6 +1536,11 @@ news:
     dissolvedLast: "🕯️ **The {party} dissolves.** With its ranks dwindled to {faction} alone, the party is no more. {faction} sits on as an independent and keeps {seats}."
     oneSeat: its one seat
     seats: its {seats} seats
+  schedule:
+    postponed: "⏳ **The next resolution is postponed** to {when}."
+    paused: "⏸️ **The game is paused.** Nothing resolves until the GM resumes it."
+    resumed: "▶️ **The game resumes.** The next resolution comes {when}."
+    reason: "> {reason}"
   turnTracker:
     preElection: "{name} · Pre-election"
     senateCampaign: "{name} · Senate campaign"
@@ -2524,6 +2533,7 @@ reminders:
   heading: "{faction}, the next resolution comes {when}. Still waiting on you:"
   actionUnused: "One of your actions this turn is unused: `/campaign`, `/attack` or `/poll`."
   actionsUnused: "{count} of your actions this turn are unused: `/campaign`, `/attack` or `/poll`."
+  votesClosing: "{faction}, voting closes {when}, and you have not voted on:"
   opposition: "This season's opposition action is unused: `/opposition question`, `/opposition condemn`, `/opposition whipcount` or `/bill propose`."
 
 cleanup:

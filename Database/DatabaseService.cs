@@ -633,6 +633,23 @@ public partial class DatabaseService
                 resolution_number INTEGER NOT NULL,
                 PRIMARY KEY (faction_id, resolution_number)
             );");
+        Exec(connection, @"
+            CREATE TABLE IF NOT EXISTS reminder_marks (
+                faction_id TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                resolution_number INTEGER NOT NULL,
+                sent_at INTEGER NOT NULL,
+                PRIMARY KEY (faction_id, kind, resolution_number)
+            );");
+        Exec(connection, @"
+            CREATE TABLE IF NOT EXISTS reminder_preferences (
+                faction_id TEXT PRIMARY KEY,
+                lead_hours INTEGER NOT NULL
+            );");
+        Exec(connection, @"
+            INSERT OR IGNORE INTO reminder_marks (faction_id, kind, resolution_number, sent_at)
+                SELECT faction_id, 'Turn', resolution_number, CAST(strftime('%s', 'now') AS INTEGER) FROM reminders_sent;
+            DROP TABLE reminders_sent;");
 
         Exec(connection, @"
             CREATE TABLE IF NOT EXISTS variables (

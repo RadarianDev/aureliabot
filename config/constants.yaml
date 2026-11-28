@@ -4,6 +4,7 @@ start: { season: Spring, year: 1850 }
 resolutionTime: "08:00"
 timeZone: "Europe/Prague"
 minHoursBetweenResolutions: 12
+reminders: { leadHours: 12, votesClosingHours: 1 }
 preElectionDays: 3
 seasonsPerTerm: 16
 popularity: { min: 0, max: 100, start: 10, drift: 0.07, spread: 0.1 }

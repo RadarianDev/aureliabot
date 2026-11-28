@@ -432,6 +432,27 @@ public partial class Publisher
         return charts;
     }
 
+    public async Task RefreshScheduleAsync()
+    {
+        await UpdateDashboardAsync();
+        foreach (var reading in _data.GetLiveReadings())
+            await Refreshing(() => _assembly.RefreshReadingAsync(reading.Id));
+        foreach (var motion in _data.GetMotions(NoConfidenceStatus.Gathering).Concat(_data.GetMotions(NoConfidenceStatus.Voting)))
+            await Refreshing(() => _assembly.RefreshMotionAsync(motion.Id));
+        foreach (var crisis in _data.GetCrises(CrisisStatus.Live))
+            await Refreshing(() => _crises.RefreshPostAsync(crisis.Id));
+        foreach (var cabinet in _data.GetCabinetsInVote())
+            await Refreshing(() => _government.RefreshNominationAsync(cabinet.Id));
+        foreach (var question in _data.GetOpenQuestions())
+            await Refreshing(() => _government.RefreshQuestionAsync(question));
+    }
+
+    private static async Task Refreshing(Func<Task> refresh)
+    {
+        try { await refresh(); }
+        catch (Exception ex) { Console.WriteLine($"[Publisher] Could not refresh a post after a schedule change: {ex.Message}"); }
+    }
+
     public async Task UpdateDashboardAsync()
     {
         try

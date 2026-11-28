@@ -360,6 +360,7 @@ start: { season: Spring, year: 1850 }
 resolutionTime: "08:00"
 timeZone: "Europe/Prague"
 minHoursBetweenResolutions: 12
+reminders: { leadHours: 12, votesClosingHours: 1 }
 preElectionDays: 3
 seasonsPerTerm: 16
 popularity: { min: 0, max: 100, start: 10, drift: 0.07, spread: 0.1 }
@@ -409,6 +410,8 @@ startingForces:
 | `resolutionTime` | Daily resolution time, `HH:mm`. |
 | `timeZone` | IANA id for `resolutionTime`. |
 | `minHoursBetweenResolutions` | Minimum gap before the next resolution. |
+| `reminders.leadHours` | Hours before a resolution that a faction's reminder goes out, unless the player picked their own with `/me reminders:`. The GM's unanswered-crisis alert also uses it. |
+| `reminders.votesClosingHours` | Hours before a resolution that the votes-closing ping goes out to factions with an uncast vote closing at it. |
 | `preElectionDays` | Real days in a pre-election turn. |
 | `seasonsPerTerm` | Seasons from one election to the next. |
 

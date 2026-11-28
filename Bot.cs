@@ -19,7 +19,8 @@ public class Bot
         _client = new DiscordSocketClient(new DiscordSocketConfig
         {
             LogLevel = LogSeverity.Info,
-            GatewayIntents = GatewayIntents.AllUnprivileged | GatewayIntents.GuildMembers | GatewayIntents.MessageContent,
+            GatewayIntents = GatewayIntents.AllUnprivileged & ~GatewayIntents.GuildScheduledEvents & ~GatewayIntents.GuildInvites
+                | GatewayIntents.GuildMembers | GatewayIntents.MessageContent,
             AlwaysDownloadUsers = true
         });
 
@@ -311,7 +312,14 @@ public class Bot
 
     private Task LogAsync(LogMessage log)
     {
-        Console.WriteLine(log.ToString(prependTimestamp: false));
+        if (log.Exception is { } ex && IsRoutineDisconnect(ex))
+            Console.WriteLine($"{log.Source,-11} Connection dropped: {(ex.InnerException ?? ex).Message}");
+        else
+            Console.WriteLine(log.ToString(prependTimestamp: false));
         return Task.CompletedTask;
     }
+
+    private static bool IsRoutineDisconnect(Exception ex) =>
+        ex is System.Net.WebSockets.WebSocketException or GatewayReconnectException
+        || ex.InnerException is System.Net.WebSockets.WebSocketException;
 }
