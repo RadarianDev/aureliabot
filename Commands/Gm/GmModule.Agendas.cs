@@ -150,16 +150,29 @@ public partial class GmModule
             await FollowupAsync(string.Join("\n", lines), ephemeral: true, allowedMentions: AllowedMentions.None);
         }
 
-        [SlashCommand("cancel", "Drop the agenda you chose for a faction's next deal")]
-        public async Task CancelAsync([Summary("faction", "The faction"), Autocomplete(typeof(FactionAutocomplete))] string faction)
+        [SlashCommand("cancel", "Drop the agenda you chose for a faction's next deal, or the agenda it holds now")]
+        public async Task CancelAsync(
+            [Summary("faction", "The faction"), Autocomplete(typeof(FactionAutocomplete))] string faction,
+            [Summary("current", "Void the agenda they hold now, unscored (default: drop your choice for their next deal)")] bool current = false)
         {
+            await DeferAsync(ephemeral: true);
             if (FactionAutocomplete.Find(_data, faction) is not { } target)
             {
-                await RespondAsync(Texts.Get("gm.faction.notFound"), ephemeral: true);
+                await FollowupAsync(Texts.Get("gm.faction.notFound"), ephemeral: true);
                 return;
             }
             var name = Display.Faction(target);
-            await RespondAsync(_data.CancelAgendaAssignment(target.UserId)
+            if (current)
+            {
+                var (dropped, sent) = await _agendas.DropAsync(target.UserId);
+                var text = dropped is null
+                    ? Texts.Get("secretAgenda.gm.nothingHeld", ("faction", name))
+                    : Texts.Get("secretAgenda.gm.dropped", ("faction", name), ("agenda", _constants.Config.Agendas.Find(dropped.AgendaId)?.Name ?? dropped.AgendaId));
+                if (dropped is not null && !sent) text += "\n" + Texts.Get("secretAgenda.gm.sendFailed", ("factions", name));
+                await FollowupAsync(text, ephemeral: true, allowedMentions: AllowedMentions.None);
+                return;
+            }
+            await FollowupAsync(_data.CancelAgendaAssignment(target.UserId)
                 ? Texts.Get("secretAgenda.gm.cancelled", ("faction", name))
                 : Texts.Get("secretAgenda.gm.nothingAssigned", ("faction", name)), ephemeral: true, allowedMentions: AllowedMentions.None);
         }

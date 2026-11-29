@@ -165,6 +165,22 @@ public class AgendaTests : IDisposable
     }
 
     [Fact]
+    public void Dropping_VoidsTheCurrentAgenda_AndTheNextDealGivesANewOne()
+    {
+        Db.StartGame(Config, DateTimeOffset.UtcNow);
+        Db.CreateFaction(1, "A", "aurenten", 10);
+        Assert.Null(Db.DropAgenda(1));
+
+        var first = Db.DealAgenda(1, Config, new Random(3))!;
+        Assert.Equal(first.Id, Db.DropAgenda(1)!.Id);
+        Assert.Null(Db.GetActiveAgenda(1));
+        Assert.Equal(AgendaStatus.Void, Db.GetAgendaHistory(1).Single().Status);
+        Assert.Null(Db.DropAgenda(1));
+
+        Assert.NotNull(Db.DealAgenda(1, Config, new Random(3)));
+    }
+
+    [Fact]
     public void Dealing_GivesEachFactionOneAgenda_AndARedealIsADifferentOne()
     {
         Db.StartGame(Config, DateTimeOffset.UtcNow);

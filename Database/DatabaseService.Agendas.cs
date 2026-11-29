@@ -269,6 +269,16 @@ public partial class DatabaseService
         return new AssignAgendaResult(null, dealt, previous == agendaId);
     }
 
+    public AgendaHand? DropAgenda(ulong factionId)
+    {
+        using var conn = Open();
+        using var tx = conn.BeginTransaction();
+        if (ActiveAgendaTx(conn, tx, factionId) is not { } current) return null;
+        Exec(conn, tx, "UPDATE agendas SET status = 'Void' WHERE id = $id;", ("$id", current.Id));
+        tx.Commit();
+        return current;
+    }
+
     public bool CancelAgendaAssignment(ulong factionId)
     {
         using var conn = Open();

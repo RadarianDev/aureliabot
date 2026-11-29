@@ -66,7 +66,9 @@ The reveal shows only whether each track moved the wanted way, never a hidden nu
 - `/gm agendas assign faction agenda [now]` chooses a faction's agenda, for the next deal or at once. During
   the pre-election it replaces the faction's future agenda and tells the faction; `now` is refused then,
   since a current agenda dealt so late would never be scored.
-- `/gm agendas cancel faction` drops a choice that is waiting.
+- `/gm agendas cancel faction` drops a choice that is waiting. With `current`, it instead voids the agenda the
+  faction holds now, unscored, and tells the faction; it holds none until the next deal (the election, or
+  `/gm agendas deal`).
 - `/gm agendas list` also shows the choices waiting, the future agendas, and how many factions hold each
   agenda.
 

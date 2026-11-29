@@ -55,6 +55,13 @@ public sealed class AgendaService
         return (result, sent);
     }
 
+    public async Task<(AgendaHand? Dropped, bool Sent)> DropAsync(ulong factionId)
+    {
+        if (_data.DropAgenda(factionId) is not { } dropped) return (null, false);
+        var name = _constants.Config.Agendas.Find(dropped.AgendaId)?.Name ?? dropped.AgendaId;
+        return (dropped, await SendAsync(factionId, Texts.Get("secretAgenda.dropped", ("agenda", name))));
+    }
+
     private async Task<bool> SendAsync(AgendaHand hand)
     {
         var config = _constants.Config.Agendas;

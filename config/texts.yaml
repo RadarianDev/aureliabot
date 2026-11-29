@@ -82,6 +82,7 @@ secretAgenda:
     The election is coming. From election night you will want {wishes}, by the Assembly election after it. Each wish met then is worth +{perWish} prestige, and meeting them all +{allBonus} more.
     You learn it now, while parties are open, so you can choose your allies with it in mind. Nobody else knows it: keep it secret, share it or lie about it.
   futureBegins: "🎭 Your agenda for the new term, **{agenda}**, starts now: you want {wishes} by the next Assembly election."
+  dropped: "🎭 The GM has withdrawn your secret agenda, **{agenda}**. It will not be scored, and you hold no agenda until you are dealt a new one."
   me: "Your secret agenda: **{agenda}**, wanting {wishes}. Revealed and scored at the next Assembly election."
   meFuture: "Your agenda for the next term: **{agenda}**, wanting {wishes}. It starts counting on election night."
   gm:
@@ -112,6 +113,8 @@ secretAgenda:
     repeats: "⚠️ That is the agenda {faction} holds or held last. The no-repeat rule only binds the automatic deal."
     cancelled: "{faction} will be dealt at random again."
     nothingAssigned: "No agenda was chosen for {faction}."
+    dropped: "{faction}'s agenda **{agenda}** is void and will not be scored; they have been told. They hold none until the next deal: the next election, or `/gm agendas deal`."
+    nothingHeld: "{faction} holds no agenda now."
     unknownId: "{faction} held the secret agenda `{agenda}`, which config/agendas.yaml no longer defines. It was voided unscored, and a new one dealt."
 
 standings:
