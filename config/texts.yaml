@@ -526,6 +526,7 @@ gm:
   royalAdjustment: "Royal adjustment"
   royalDecree: "By royal decree"
   decreeHeading: "👑 By His Majesty's Command"
+  decreeMotto: "-# *Cor Aquilae Duplex, Lux Stellarum Una*"
   channel:
     set:
       needsRole: "{kind} needs the `role` option."
@@ -763,6 +764,7 @@ gm:
       ## 👑 By His Majesty's Command
       > His Majesty King Arthas II summons the first Aurelian Assembly. The hustings are open across the ten provinces through {label}, and the nation goes to the polls when the season ends, {when}.
       > Let every party declare where it stands.
+      -# *Cor Aquilae Duplex, Lux Stellarum Una*
     started: "The game has started: {label}, the founding pre-election. {events} event(s) fired. The election runs at {when}, after {days} campaign day(s)."
     button: "Start the game"
     confirm: "Start the game in {season}? This loads the provinces, sets every starting value from `constants.yaml`, funds the purses, raises the starting forces and opens the founding pre-election ({days} days). It can only be done once."
@@ -781,6 +783,7 @@ gm:
       ## 👑 By His Majesty's Command
       > His Majesty is pleased to commend {faction} for {reason}.
       -# 🏅 Popularity {gained}
+      -# *Cor Aquilae Duplex, Lux Stellarum Una*
     capped: " (capped at {max})"
     rewardedPosted: "Rewarded {faction}: popularity {from} → {to}{capped}. The commendation is in #notices."
     rewardedNotPosted: |-
@@ -790,6 +793,7 @@ gm:
       ## 👑 By His Majesty's Command
       > His Majesty is pleased to commend {faction} for {reason}.
       -# 🏆 Prestige {gained}
+      -# *Cor Aquilae Duplex, Lux Stellarum Una*
     prestigePosted: "Rewarded {faction}: prestige {from} → {to}. The commendation is in #notices."
     prestigeNotPosted: |-
       Rewarded {faction}: prestige {from} → {to}.
@@ -882,6 +886,12 @@ gm:
     appointedDesignate: "{faction} is Chancellor-designate and can now `/chancellor nominate` a cabinet; the sitting cabinet stays until one is approved. The proclamation is in #news."
     alreadyChancellor: "{faction} already sits as Chancellor; the proclamation is in #news."
     vacatedMinistry: "They left the {ministry}, which is now vacant."
+    appointedMinister: "{faction} now heads the {ministry} and has the Cabinet role. The rest of the cabinet is unchanged; the proclamation is in #news."
+    replacedMinister: "{faction} is out of the cabinet, and has been told."
+    alreadyHolds: "{faction} already heads the {ministry}."
+    notInCabinet: "{faction} is neither the Chancellor nor a minister of the sitting cabinet."
+    dismissedMinister: "{faction} is dismissed from the {ministry}, now vacant: its crises and questions go to the Chancellor until you fill it with `/gm cabinet appoint`."
+    dismissedChancellor: "{faction} is dismissed from the Chancellorship, now vacant; the ministers stay in office. Appoint a successor with `/gm cabinet chancellor`."
     cancelled: "Cancelled {count} open nomination(s)."
     imposed: |-
       Imposed a caretaker cabinet without a vote; the proclamation is in #news.
@@ -895,10 +905,12 @@ gm:
     post: |-
       ## 👑 By His Majesty's Command
       > {text}
+      -# *Cor Aquilae Duplex, Lux Stellarum Una*
     postTitled: |-
       ## 👑 By His Majesty's Command
       **{title}**
       > {text}
+      -# *Cor Aquilae Duplex, Lux Stellarum Una*
     posted: "The proclamation is in #news."
     noNews: "⚠️ No #news channel is set, so the proclamation was not posted."
 
@@ -1565,6 +1577,7 @@ election:
   senateProclamation: |-
     ## 👑 By His Majesty's Command
     > His Majesty King Arthas II summons the newly elected Senate, {seats} members strong.
+    -# *Cor Aquilae Duplex, Lux Stellarum Una*
   senateElsewhere: "🏛️ **The provinces are electing their Senate.** The returns come in province by province in <#{channel}>."
   provincesHeading: "**The provinces**"
   night:
@@ -1597,6 +1610,7 @@ election:
     ## 👑 By His Majesty's Command
     > The people of Aurelia have spoken. His Majesty King Arthas II summons the newly elected Assembly, {seats} members strong, to sit for term {term}.
     > Let the members take their benches, and let the Crown be advised.
+    -# *Cor Aquilae Duplex, Lux Stellarum Una*
   alert:
     noNews: "Neither #news nor, for a Senate election, #senate is set, so the results of the election for term {term} were not posted."
     renderFailed: "The election images for term {term} could not be drawn: {error}"
@@ -1818,6 +1832,7 @@ cabinet:
   proclamation: |-
     ## 👑 By His Majesty's Command
     > {text}
+    -# *Cor Aquilae Duplex, Lux Stellarum Una*
   line:
     chancellor: "**Chancellor:** {holder}"
     ministry: "**{ministry}:** {holder}"
@@ -1853,6 +1868,10 @@ cabinet:
     imposed: |-
       His Majesty King Arthas II, of His own authority, names a caretaker government to serve until the Assembly approves another:
       {cabinet}
+    minister: "His Majesty King Arthas II appoints {faction} to head the {ministry}."
+    ministerReplaces: "His Majesty King Arthas II appoints {faction} to head the {ministry}, in place of {replaced}."
+    dismissedMinister: "His Majesty King Arthas II relieves {faction} of the {ministry}. The post stands vacant."
+    dismissedChancellor: "His Majesty King Arthas II relieves {faction} of the Chancellorship. The ministers remain in office until a successor is appointed."
   nominate:
     done: |-
       Your cabinet is before the Assembly, and each nominee has been told. It is counted {due}.
@@ -1874,6 +1893,8 @@ cabinet:
   private:
     nominated: "{chancellor} has nominated you for the {ministry}. The Assembly votes on the cabinet, counted {due}."
     appointed: "His Majesty has appointed you Chancellor. Name your ministers with `/chancellor nominate`; the Assembly then votes on them."
+    appointedMinister: "His Majesty has appointed you to head the {ministry}. See it with `/ministry status`; its crises and questions are now yours."
+    dismissed: "His Majesty has relieved you of {office}."
     rejected: "The Assembly rejected your cabinet ({yes} Ayes, {no} Nays). You may nominate again with `/chancellor nominate`."
   alert:
     rejected: "The Assembly rejected the cabinet of {chancellor} ({yes} Ayes, {no} Nays). The sitting cabinet stays; the Chancellor may nominate again."
@@ -1891,7 +1912,7 @@ ministry:
     newsChancellor: "🚪 **{faction} has resigned the Chancellorship.** The ministers remain in office until His Majesty appoints a successor."
     newsMinister: "🚪 **{faction} has resigned as head of the {ministry}.** The post stands vacant."
     alertChancellor: "{faction} resigned the Chancellorship; appoint a successor with `/gm cabinet chancellor`. Nominations cancelled: {cancelled}."
-    alertMinister: "{faction} resigned the {ministry}, now vacant; its crises and questions go to the Chancellor. Nominations cancelled: {cancelled}."
+    alertMinister: "{faction} resigned the {ministry}, now vacant; its crises and questions go to the Chancellor until you fill it with `/gm cabinet appoint`. Nominations cancelled: {cancelled}."
   status:
     notMinister: "Only ministers and the Chancellor can see a ministry's status."
     notYours: "Only its minister or the Chancellor can see the {ministry}'s status."
@@ -2026,6 +2047,7 @@ noConfidence:
   dissolved: |-
     ## 👑 Parliament is dissolved
     > *The Assembly has withdrawn its confidence from His Majesty's government. By His Majesty's Command, Parliament is dissolved, and the nation goes to the hustings this {season}. The ministers remain in office as caretakers until a new Assembly is summoned.*
+    -# *Cor Aquilae Duplex, Lux Stellarum Una*
   refuse:
     notFound: "That motion no longer exists."
     inCabinet: "Members of the cabinet cannot table or co-sign a motion of no confidence. Any other active faction can."
@@ -2465,8 +2487,24 @@ gmCrisis:
   news:
     withdrawn: "🕊️ **{crisis} is over.** The matter has passed out of the government's hands, and the crisis is at an end."
     withdrawnMessage: "🕊️ **{crisis} is over.** The matter has passed out of the government's hands, and the crisis is at an end.\n> {message}"
+  reassign:
+    same: "**{crisis}** already lies with the {ministry}."
+    done: "**{crisis}** now lies with the {ministry}, answered by {minister}. Its post in #news is updated, and both ministers are told."
+    answerCleared: "The answer already chosen was cleared, so the new minister answers afresh."
+  extend:
+    atLeastOne: "Extend a crisis by at least one turn."
+    done: "**{crisis}** now resolves {due}. Its post in #news is updated, and its minister is told."
+  clear:
+    unanswered: "**{crisis}** has no answer to clear."
+    done: "The answer to **{crisis}** is cleared, and its minister told to answer again. It is still due {due}."
+  postNow:
+    done: "Posted **{crisis}** to #news for the {ministry}, due {due}; its minister is told."
+    failed: "Could not post the crisis `{template}`: {reason}"
   private:
     amended: "The crisis **{crisis}** has been amended. Read its post in #news again before you answer."
+    reassignedAway: "The crisis **{crisis}** has been handed to another ministry; it is no longer yours to answer."
+    extended: "The crisis **{crisis}** has been given more time: it now resolves {due}."
+    cleared: "The GM has cleared your answer to the crisis **{crisis}**. Answer it again with `/crisis respond` before the deadline, {due}, or it runs its course."
 
 liveEdit:
   noCrisis: "`{id}` has no live crisis: none is waiting for an answer."

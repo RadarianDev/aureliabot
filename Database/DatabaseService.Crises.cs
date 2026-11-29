@@ -45,6 +45,8 @@ public sealed record CondemnResult(string? Refusal, Crisis? Crisis = null, Conde
 
 public sealed record CrisisCancelResult(string? Refusal, Crisis? Crisis = null, IReadOnlyList<ulong>? Refunded = null);
 
+public sealed record CrisisChangeResult(string? Refusal, Crisis? Crisis = null, ulong? PreviousMinister = null, bool HadAnswer = false);
+
 public sealed record CrisisRules(
     Func<GameConstants, Lean, double, double, double> Gain,
     Func<GameConstants, double, double> DefaultLoss,
@@ -197,6 +199,52 @@ public partial class DatabaseService
         Exec(conn, tx, "UPDATE crises SET status = 'Cancelled' WHERE id = $id AND status = 'Live';", ("$id", crisisId));
         RefundOppositionActionTx(conn, tx, OppositionActionKind.Condemn, crisisId);
     }
+
+    public CrisisChangeResult ReassignCrisis(long crisisId, Ministry ministry) =>
+        ChangeLiveCrisis(crisisId, "gm crisis reassign", (conn, tx, crisis) =>
+        {
+            if (!ministry.HoldsCrises()) return Texts.Get("crisis.warning.ministry", ("ministry", ministry.DisplayName()));
+            if (crisis.Ministry == ministry) return Texts.Get("gmCrisis.reassign.same", ("crisis", crisis.Title), ("ministry", ministry.DisplayName()));
+            Exec(conn, tx, "UPDATE crises SET ministry = $ministry WHERE id = $id;", ("$id", crisis.Id), ("$ministry", ministry.ToString()));
+            ClearCrisisAnswerTx(conn, tx, crisis.Id);
+            return null;
+        }, crisis => $"Crisis {crisis.Id} moved from {crisis.Ministry} to {ministry}.");
+
+    public CrisisChangeResult ExtendCrisis(long crisisId, int turns) =>
+        ChangeLiveCrisis(crisisId, "gm crisis extend", (conn, tx, crisis) =>
+        {
+            if (turns < 1) return Texts.Get("gmCrisis.extend.atLeastOne");
+            Exec(conn, tx, "UPDATE crises SET due_resolution = due_resolution + $turns WHERE id = $id;", ("$id", crisis.Id), ("$turns", turns));
+            return null;
+        }, crisis => $"Crisis {crisis.Id} extended by {turns} turn(s), from resolution {crisis.DueResolution} to {crisis.DueResolution + turns}.");
+
+    public CrisisChangeResult ClearCrisisAnswer(long crisisId) =>
+        ChangeLiveCrisis(crisisId, "gm crisis clear", (conn, tx, crisis) =>
+        {
+            if (crisis.ChosenAnswer is null) return Texts.Get("gmCrisis.clear.unanswered", ("crisis", crisis.Title));
+            ClearCrisisAnswerTx(conn, tx, crisis.Id);
+            return null;
+        }, crisis => $"Crisis {crisis.Id}: answer {crisis.ChosenAnswer} by {crisis.ResponderId} cleared.");
+
+    private CrisisChangeResult ChangeLiveCrisis(
+        long crisisId, string source, Func<SqliteConnection, SqliteTransaction, Crisis, string?> change, Func<Crisis, string> log)
+    {
+        using var conn = Open();
+        using var tx = conn.BeginTransaction();
+        if (GetCrisisTx(conn, tx, crisisId) is not { } crisis) return new CrisisChangeResult(Texts.Get("crisis.refusal.gone"));
+        if (crisis.Status != CrisisStatus.Live) return new CrisisChangeResult(Texts.Get("crisis.refusal.closed", ("crisis", crisis.Title)));
+        var previous = ResponsibleMinisterTx(conn, tx, crisis.Ministry);
+        if (change(conn, tx, crisis) is { } refusal) return new CrisisChangeResult(refusal);
+        LogTx(conn, tx, LogKinds.GmOverride, source, log(crisis), isPublic: true);
+        var changed = GetCrisisTx(conn, tx, crisisId)!;
+        tx.Commit();
+        return new CrisisChangeResult(null, changed, previous, crisis.ChosenAnswer is not null);
+    }
+
+    private static void ClearCrisisAnswerTx(SqliteConnection conn, SqliteTransaction tx, long crisisId) =>
+        Exec(conn, tx, @"
+            UPDATE crises SET chosen_answer = NULL, responder_faction_id = NULL, response_text = NULL, responded_at = NULL
+            WHERE id = $id;", ("$id", crisisId));
 
     public string? EditLiveCrisis(long crisisId, CrisisTemplate edited)
     {

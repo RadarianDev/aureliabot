@@ -278,4 +278,68 @@ public class CabinetTests : IDisposable
         Assert.Equal(Set(2, 3, 4, 5), sitting.Holders.ToHashSet());
         Assert.NotNull(Db.Resign(6).Refusal);
     }
+
+    [Fact]
+    public void AppointingAMinister_ReplacesOnlyThatPost()
+    {
+        Start();
+        ImposeFirstCabinet();
+        var before = Db.GetSittingCabinet()!;
+
+        var result = Db.AppointMinister(Ministry.War, 6);
+
+        Assert.Null(result.Refusal);
+        Assert.Equal(3ul, result.Replaced);
+        Assert.Null(result.MovedFrom);
+        var sitting = Db.GetSittingCabinet()!;
+        Assert.Equal(before.Id, sitting.Id);
+        Assert.Equal(before.Status, sitting.Status);
+        Assert.Equal(6ul, sitting.HolderOf(Ministry.War));
+        Assert.Equal(Set(1, 2, 4, 5, 6), sitting.Holders.ToHashSet());
+    }
+
+    [Fact]
+    public void AppointingASittingMinisterElsewhere_MovesThemAndVacatesTheirOldPost()
+    {
+        Start();
+        ImposeFirstCabinet();
+
+        var result = Db.AppointMinister(Ministry.War, 2);
+
+        Assert.Equal(Ministry.Treasury, result.MovedFrom);
+        var sitting = Db.GetSittingCabinet()!;
+        Assert.Null(sitting.HolderOf(Ministry.Treasury));
+        Assert.Equal(2ul, sitting.HolderOf(Ministry.War));
+        Assert.NotNull(Db.AppointMinister(Ministry.War, 2).Refusal);
+        Assert.NotNull(Db.AppointMinister(Ministry.Interior, 1).Refusal);
+    }
+
+    [Fact]
+    public void AppointingAMinisterWithNoCabinet_SeatsACaretakerCabinetWithoutAChancellor()
+    {
+        Start();
+
+        Assert.Null(Db.AppointMinister(Ministry.Interior, 4).Refusal);
+
+        var sitting = Db.GetSittingCabinet()!;
+        Assert.Equal(CabinetStatus.Caretaker, sitting.Status);
+        Assert.Null(sitting.ChancellorId);
+        Assert.Equal(4ul, sitting.HolderOf(Ministry.Interior));
+    }
+
+    [Fact]
+    public void DismissingAMinister_VacatesThePostLikeAResignation()
+    {
+        Start();
+        ImposeFirstCabinet();
+
+        var result = Db.Dismiss(3);
+
+        Assert.Null(result.Refusal);
+        Assert.Equal(Ministry.War, result.Ministry);
+        Assert.Null(Db.GetSittingCabinet()!.HolderOf(Ministry.War));
+        Assert.Equal(1ul, Db.ResponsibleMinister(Ministry.War));
+        Assert.True(Db.Dismiss(1).WasChancellor);
+        Assert.NotNull(Db.Dismiss(6).Refusal);
+    }
 }

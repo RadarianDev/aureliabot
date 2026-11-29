@@ -25,6 +25,8 @@ public sealed record ImposeResult(string? Refusal, Cabinet? Cabinet, IReadOnlyLi
 
 public sealed record ResignationResult(string? Refusal, bool WasChancellor, Ministry? Ministry, IReadOnlyList<CancelledNomination> Cancelled);
 
+public sealed record MinisterAppointmentResult(string? Refusal, ulong? Replaced = null, Ministry? MovedFrom = null);
+
 public sealed record CabinetVoteCast(string? Refusal, VoteChoice? Previous, Cabinet? Nomination);
 
 public partial class DatabaseService
@@ -287,13 +289,59 @@ public partial class DatabaseService
         return new ImposeResult(null, cabinet, cancelled);
     }
 
+    public MinisterAppointmentResult AppointMinister(Ministry ministry, ulong factionId)
+    {
+        using var conn = Open();
+        using var tx = conn.BeginTransaction();
+        if (!IsActiveTx(conn, tx, factionId))
+            return new MinisterAppointmentResult(Texts.Get("cabinet.refusal.inactive", ("faction", $"<@{factionId}>")));
+        var state = GetGameStateTx(conn, tx);
+        var sitting = GetSittingCabinetTx(conn, tx);
+        if (sitting?.ChancellorId == factionId)
+            return new MinisterAppointmentResult(Texts.Get("cabinet.refusal.chancellorHoldsMinistry", ("faction", $"<@{factionId}>")));
+        if (sitting?.HolderOf(ministry) == factionId)
+            return new MinisterAppointmentResult(Texts.Get("gm.cabinet.alreadyHolds", ("faction", $"<@{factionId}>"), ("ministry", ministry.DisplayName())));
+
+        var cabinetId = sitting?.Id
+            ?? InsertCabinetTx(conn, tx, CabinetKind.Sitting, CabinetStatus.Caretaker, null, VacantPosts(), state.ResolutionNumber, null);
+        var moved = sitting?.Posts.FirstOrDefault(p => p.Value == factionId) is { Value: not null } held ? held.Key : (Ministry?)null;
+        if (moved is { } from)
+            Exec(conn, tx, "UPDATE cabinet_posts SET faction_id = NULL WHERE cabinet_id = $id AND ministry = $ministry;",
+                ("$id", cabinetId), ("$ministry", from.ToString()));
+        var replaced = sitting?.HolderOf(ministry);
+        Exec(conn, tx, "UPDATE cabinet_posts SET faction_id = $faction WHERE cabinet_id = $id AND ministry = $ministry;",
+            ("$id", cabinetId), ("$ministry", ministry.ToString()), ("$faction", factionId.ToString()));
+        LogTx(conn, tx, LogKinds.GmOverride, "gm cabinet appoint",
+            $"Appointed {factionId} to {ministry}{(replaced is { } r ? $", replacing {r}" : "")}{(moved is { } m ? $", leaving {m} vacant" : "")}.", factionId, isPublic: true);
+        tx.Commit();
+        return new MinisterAppointmentResult(null, replaced, moved);
+    }
+
+    public ResignationResult Dismiss(ulong factionId)
+    {
+        using var conn = Open();
+        using var tx = conn.BeginTransaction();
+        if (GetSittingCabinetTx(conn, tx) is not { } sitting || !sitting.Holders.Contains(factionId))
+            return new ResignationResult(Texts.Get("gm.cabinet.notInCabinet", ("faction", $"<@{factionId}>")), false, null, []);
+        var result = VacateTx(conn, tx, sitting, factionId, LogKinds.GmOverride, "gm cabinet dismiss", "was dismissed");
+        tx.Commit();
+        return result;
+    }
+
     public ResignationResult Resign(ulong factionId)
     {
         using var conn = Open();
         using var tx = conn.BeginTransaction();
         if (GetSittingCabinetTx(conn, tx) is not { } sitting || !sitting.Holders.Contains(factionId))
             return new ResignationResult(Texts.Get("ministry.resign.notInCabinet"), false, null, []);
+        var result = VacateTx(conn, tx, sitting, factionId, LogKinds.StateChange, "ministry resign", "resigned");
+        tx.Commit();
+        return result;
+    }
 
+    private static ResignationResult VacateTx(
+        SqliteConnection conn, SqliteTransaction tx, Cabinet sitting, ulong factionId, string logKind, string source, string verb)
+    {
         var wasChancellor = sitting.ChancellorId == factionId;
         Ministry? ministry = null;
         if (wasChancellor)
@@ -306,10 +354,9 @@ public partial class DatabaseService
             Exec(conn, tx, "UPDATE cabinet_posts SET faction_id = NULL WHERE cabinet_id = $id AND ministry = $ministry;",
                 ("$id", sitting.Id), ("$ministry", ministry.Value.ToString()));
         }
-        var cancelled = CancelNominationsTx(conn, tx, n => Includes(n, factionId), $"{factionId} resigned");
-        LogTx(conn, tx, LogKinds.StateChange, "ministry resign",
-            $"{factionId} resigned as {(wasChancellor ? "Chancellor" : ministry.ToString())}.", factionId, isPublic: true);
-        tx.Commit();
+        var cancelled = CancelNominationsTx(conn, tx, n => Includes(n, factionId), $"{factionId} {verb}");
+        LogTx(conn, tx, logKind, source,
+            $"{factionId} {verb} as {(wasChancellor ? "Chancellor" : ministry.ToString())}.", factionId, isPublic: true);
         return new ResignationResult(null, wasChancellor, ministry, cancelled);
     }
 

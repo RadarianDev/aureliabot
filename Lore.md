@@ -69,6 +69,9 @@ it.
   riots forced him to ratify the *Aurelian Constitution* with universal male suffrage. A reform passed by
   the first Assembly extended the vote to women of property.
 
+The motto of the Union of Aurelia-Anzaria is ***Cor Aquilae Duplex, Lux Stellarum Una***. It closes every
+royal proclamation, and only the Crown uses it.
+
 # The world
 
 The known world has four continents, named here as Aurelians name them. On the map, sovereign states are

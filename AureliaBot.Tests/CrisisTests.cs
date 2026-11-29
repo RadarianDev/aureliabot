@@ -95,6 +95,67 @@ public class CrisisTests : AssemblyTestBase
         SeatCabinet(Chancellor, (Ministry.Treasury, Minister), (Ministry.CommerceLabor, Backbencher));
 
     [Fact]
+    public void ReassigningACrisis_MovesItToTheNewMinister_AndClearsTheOldAnswer()
+    {
+        SeatCabinet(Chancellor, (Ministry.Treasury, Minister), (Ministry.CommerceLabor, Backbencher));
+        var crisis = Post("dock");
+        Respond(crisis, Backbencher, 1);
+
+        var result = Db.ReassignCrisis(crisis.Id, Ministry.Treasury);
+
+        Assert.Null(result.Refusal);
+        Assert.Equal(Backbencher, result.PreviousMinister);
+        Assert.True(result.HadAnswer);
+        Assert.Equal(Ministry.Treasury, result.Crisis!.Ministry);
+        Assert.Null(result.Crisis.ChosenAnswer);
+        Assert.Null(result.Crisis.ResponderId);
+        Assert.NotNull(Db.CrisisResponseRefusal(crisis.Id, Backbencher));
+        Respond(crisis, Minister, 2);
+        Assert.NotNull(Db.ReassignCrisis(crisis.Id, Ministry.Treasury).Refusal);
+    }
+
+    [Fact]
+    public void ExtendingACrisis_PushesBackItsResolution()
+    {
+        SeatCommerceMinister();
+        var crisis = Post("dock");
+
+        var result = Db.ExtendCrisis(crisis.Id, 2);
+
+        Assert.Equal(crisis.DueResolution + 2, result.Crisis!.DueResolution);
+        Assert.Empty(ResolveCrises().CrisisOutcomes);
+        Assert.Equal(CrisisStatus.Live, Db.GetCrisis(crisis.Id)!.Status);
+    }
+
+    [Fact]
+    public void ClearingAnAnswer_LetsTheCrisisDefaultUnlessAnsweredAgain()
+    {
+        SeatCommerceMinister();
+        var crisis = Post("dock");
+        Assert.NotNull(Db.ClearCrisisAnswer(crisis.Id).Refusal);
+        Respond(crisis, Backbencher, 1);
+
+        var result = Db.ClearCrisisAnswer(crisis.Id);
+
+        Assert.Null(result.Refusal);
+        Assert.Null(result.Crisis!.ChosenAnswer);
+        Assert.Null(result.Crisis.ResponseText);
+        Assert.Equal(CrisisOutcome.Default, Assert.Single(ResolveCrises().CrisisOutcomes).Outcome);
+    }
+
+    [Fact]
+    public void ClosedCrises_CannotBeChanged()
+    {
+        SeatCommerceMinister();
+        var crisis = Post("dock");
+        Db.CancelCrisis(crisis.Id);
+
+        Assert.NotNull(Db.ReassignCrisis(crisis.Id, Ministry.Treasury).Refusal);
+        Assert.NotNull(Db.ExtendCrisis(crisis.Id, 1).Refusal);
+        Assert.NotNull(Db.ClearCrisisAnswer(crisis.Id).Refusal);
+    }
+
+    [Fact]
     public void ACrisisPostedByAnEvent_IsDueAtTheNextResolution()
     {
         var eventId = Db.QueueEvent(new EventTemplate("strike", "Strike", "The docks fall silent.", [new Effect("crisis.dock", null)], null), 2, false);

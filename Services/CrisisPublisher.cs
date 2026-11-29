@@ -64,6 +64,11 @@ public class CrisisPublisher
         await Safely(() => _factionChannels.SendAsync(minister, Texts.Get("gmCrisis.private.amended", ("crisis", crisis.Title))));
     }
 
+    public async Task TellAsync(ulong? factionId, string text)
+    {
+        if (factionId is { } id) await Safely(() => _factionChannels.SendAsync(id, text));
+    }
+
     private async Task EditAsync(ulong messageId, string text)
     {
         if (_data.GetChannel(ChannelRole.News) is not { } channelId || _client.GetChannel(channelId) is not IMessageChannel channel

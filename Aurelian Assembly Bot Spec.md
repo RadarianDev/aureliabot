@@ -576,7 +576,7 @@ A faction cannot attack a member of its own party.
 4. A sitting cabinet stays in office as **caretaker** until a new one is approved. This covers the time after an election and after a passed no-confidence motion. Caretaker ministers act with full powers.
 5. Before the first cabinet is approved, every ministry is vacant. The GM can use `/gm cabinet impose` to fill the gap.
 6. **Cabinet role:** the Chancellor and every minister of the sitting cabinet, caretaker or not, hold the Cabinet role; nobody else does. Nominees, and a newly appointed Chancellor still forming a cabinet, get it only once that cabinet is approved or imposed; the exception is an appointment to a vacant Chancellorship, which fills the sitting cabinet's seat and grants the role at once. The bot adds and removes it with every change of office: an approval, an imposed cabinet, an appointment, a resignation, a retirement and a player rejoining the server.
-7. **Resignation:** a minister or the Chancellor may resign at any time with `/ministry resign`. A minister's ministry is vacant at once; the Chancellor fills it with a new nomination, or the GM with `/gm cabinet impose`. A Chancellor's resignation leaves the ministers in office and the Chancellorship vacant until the GM appoints a new one. A pending nomination that includes the resigning faction is cancelled. The GM is alerted.
+7. **Resignation:** a minister or the Chancellor may resign at any time with `/ministry resign`. A minister's ministry is vacant at once; the Chancellor fills it with a new nomination, or the GM with `/gm cabinet appoint` or `/gm cabinet impose`. The GM can also remove any minister or the Chancellor with `/gm cabinet dismiss`, with the same result. A Chancellor's resignation leaves the ministers in office and the Chancellorship vacant until the GM appoints a new one. A pending nomination that includes the resigning faction is cancelled. The GM is alerted.
 
 **Vacant ministries**
 
@@ -894,7 +894,13 @@ The GM's commands are split in two groups: `/gm` runs the game, and `/content` (
 | `/gm event cancel event` | Removes a queued event before it fires. |
 | `/gm crisis cancel crisis [message]` | Withdraws a live crisis, with an optional in-world message. Condemnations of it give back their opposition actions. |
 | `/gm crisis edit crisis` | Edits a live crisis as YAML until its minister responds (the same as `/content edit id live`). Its ministry and issue stay fixed. |
+| `/gm crisis post template` | Posts a crisis from a Ready template at once, due at the next resolution, as an event's `crisis.*` effect would. |
+| `/gm crisis reassign crisis ministry` | Hands a live crisis to another ministry (a vacant one passes it to the Chancellor). Any answer already chosen is cleared. Its post is updated, and the old and new minister are told. |
+| `/gm crisis extend crisis [turns]` | Pushes a live crisis's resolution back by `turns` (default 1). Its post is updated and its minister told. |
+| `/gm crisis clear crisis` | Clears the answer chosen for a live crisis, so its minister can answer again; with no new answer, the default applies. The minister is told. |
 | `/gm cabinet chancellor faction` | Appoints the Chancellor, announced as a royal proclamation. |
+| `/gm cabinet appoint ministry faction` | Puts a faction in one ministry of the sitting cabinet without a vote, keeping the rest (with no sitting cabinet, seats a caretaker one). A minister moved from another post leaves it vacant; a replaced one is out of the cabinet. Announced as a royal proclamation, and both are told. |
+| `/gm cabinet dismiss faction` | Removes a minister or the Chancellor, as a resignation would (section 5): the post stands vacant, and a nomination including them is cancelled. Announced as a royal proclamation. |
 | `/gm cabinet impose` | Imposes a caretaker cabinet without a vote, announced as a royal proclamation. |
 | `/gm proclaim` | Opens a modal for a free-text royal proclamation, posted to #news. |
 | `/gm set key value` | Sets a value to an absolute number, using the effect keys plus the game-state fields. The reply shows the old and the new value before the Confirm. Nothing is posted. |
