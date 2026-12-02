@@ -23,5 +23,5 @@ snapshots/
 # Deployment builds
 out/
 
-suggested-bills/
+balancing-data/
 TestResults/

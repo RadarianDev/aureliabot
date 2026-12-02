@@ -67,17 +67,17 @@ public class ResolutionFlowTests : IDisposable
     }
 
     [Fact]
-    public void APoll_IsDeliveredPrivatelyInWords_WithNationalSalienceAndEveryProvincesMood()
+    public void APoll_IsDeliveredPrivatelyInWords_WithNationalSalienceAndOneProvincesMood()
     {
         StartWithIssue();
         Db.CreateFaction(1, "Pollster", "aurenten", 10);
-        Db.SubmitAction(1, ActionKind.Poll, "labour", 2);
+        Db.SubmitAction(1, ActionKind.Poll, "labour", 2, provinceId: "iracterie");
 
         var report = Resolve();
 
         var message = Assert.Single(report.PrivateMessages[1], m => !m.Contains("Your secret agenda"));
         Assert.Contains("Across the kingdom", message);
-        Assert.All(Config.ProvincesInPlay([]), p => Assert.Contains(p.Name, message));
+        Assert.Equal(["Iracterie"], Config.ProvincesInPlay([]).Select(p => p.Name).Where(message.Contains));
         Assert.Contains("*", message);
         Assert.Empty(report.Actions);
     }

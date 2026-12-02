@@ -35,7 +35,7 @@ public class CampaignModule : InteractionModuleBase<SocketInteractionContext>
             ActionKind.Attack => Texts.Get("campaign.describe.attack",
                 ("target", action.TargetFactionId is { } target ? Display.Faction(data, target) : Texts.Get("campaign.describe.nobody")),
                 ("issue", issue), ("province", province)),
-            _ => Texts.Get("campaign.describe.poll", ("issue", issue)),
+            _ => Texts.Get("campaign.describe.poll", ("issue", issue), ("province", province)),
         };
     }
 
@@ -139,18 +139,24 @@ public class CampaignModule : InteractionModuleBase<SocketInteractionContext>
             ephemeral: true, allowedMentions: AllowedMentions.None);
     }
 
-    [SlashCommand("poll", "Poll how much the kingdom cares about an issue and how every province feels")]
+    [SlashCommand("poll", "Poll an issue in one province")]
     [RequireFaction]
     public async Task PollAsync(
-        [Summary("issue", "The open issue to poll"), Autocomplete(typeof(OpenIssueAutocomplete))] string issue)
+        [Summary("issue", "The open issue to poll"), Autocomplete(typeof(OpenIssueAutocomplete))] string issue,
+        [Summary("province", "Where to poll; defaults to your home province"), Autocomplete(typeof(ProvinceAutocomplete))] string? province = null)
     {
         if (OpenIssueAutocomplete.Find(_data, issue) is not { } target)
         {
             await RespondAsync(NoOpenIssue(issue), ephemeral: true, allowedMentions: AllowedMentions.None);
             return;
         }
+        if (!TryProvince(province, out var provinceId))
+        {
+            await RespondAsync(Texts.Get("campaign.noSuchProvince", ("province", province)), ephemeral: true, allowedMentions: AllowedMentions.None);
+            return;
+        }
 
-        await RespondAsync(Submit(Context.User.Id, ActionKind.Poll, target.Id), ephemeral: true, allowedMentions: AllowedMentions.None);
+        await RespondAsync(Submit(Context.User.Id, ActionKind.Poll, target.Id, provinceId: provinceId), ephemeral: true, allowedMentions: AllowedMentions.None);
     }
 
     [ComponentInteraction("action:cancel:*", ignoreGroupNames: true)]

@@ -110,7 +110,7 @@ These are the main tables. Ids are short strings (slugs) for anything defined in
 | GendarmerieCorps | id, name, sides, provinceId |
 | PendingOrder | id, unitType (Division, Gendarmerie, null for a crackdown), unitId, kind (Raise, Train, Station, Crackdown), provinceId, cost |
 | Project | id, templateId, title, purse, provinceId, price, term, progress, spending (the purse's planned spend per season), startedResolution, bonusDueResolution, effects, bonusText, bonusEffects, status (Active, Stalled, Finished) |
-| Action | id, factionId, kind (Campaign, Attack, Poll), issueId, provinceId (where a campaign or attack happens; null for a poll), stance, offProgramme, targetFactionId, submittedAt, resolved |
+| Action | id, factionId, kind (Campaign, Attack, Poll), issueId, provinceId (where the action happens), stance, offProgramme, targetFactionId, submittedAt, resolved |
 | RegionalPopularity | factionId, provinceId, deviation (the faction's popularity in the province minus its national popularity; a missing row is 0) |
 | OppositionAction | id, factionId, kind (Question, Condemn, Bill, WhipCount), season, year |
 | Agenda | id, factionId, agendaId (from `config/agendas.yaml`), dealtResolution, dealtSeason, dealtYear, startValues (each track when dealt), status (Active, Scored, Void), wishesMet, reward, scoredResolution |
@@ -191,7 +191,7 @@ opposition: { actionsPerSeason: 1, privateBillsPerYear: 1,
               unansweredQuestion: 2, questionReward: 1, condemnReward: 1, condemnPenalty: 0.5,
               whipCountReward: 1, whipCountPenalty: 0.5 }
 assembly: { noConfidenceShare: 0.1667, noConfidenceGatherResolutions: 2, noConfidenceCooldownSeasons: 4,
-            missedVotePenalty: 2, followedVotePenalty: 0.5 }
+            missedVotePenalty: 2, followedVotePenalty: 1 }
 election: { baseExponent: 0.85, homeMultiplier: 1.5, programmeWeight: 0.5,
             multiplierMin: 0.5, multiplierMax: 1.5, crowding: true }
 economy: { start: 1000, growth: 0.005 }
@@ -555,9 +555,9 @@ The stance s defaults to the party's programme stance on the issue. A faction ma
 
 A faction cannot attack a member of its own party.
 
-**Poll:** the faction's private channel receives, in words, the issue's national salience, then `o(i, p)` for every province. There is no national opinion reading. Each opinion gets its own uniform noise of ±`poll.opinionNoise`, and salience noise of ±`poll.salienceNoise`, each turned into words (section 9). The numbers are never shown.
+**Poll:** the faction's private channel receives, in words, the issue's national salience, then `o(i, p)` in one province p, the home province by default. There is no national opinion reading. The opinion gets uniform noise of ±`poll.opinionNoise`, and salience noise of ±`poll.salienceNoise`, each turned into words (section 9). The numbers are never shown.
 
-**Actions per turn:** `campaign.actionsPerTurn` (2) in a normal turn, and `campaign.actionsPerPreElectionDay` (5) on each day of the pre-election, of any kinds. One campaign and one attack per province, and one poll per issue: a second one replaces the first. In the pre-election, campaigns never replace each other, so a faction can spend every action campaigning, several in one province if it likes; stacking one spot pays less each time (see Campaign above), and costs rivals nothing. The pre-election is the time to tour the provinces whose seats are in play.
+**Actions per turn:** `campaign.actionsPerTurn` (2) in a normal turn, and `campaign.actionsPerPreElectionDay` (5) on each day of the pre-election, of any kinds. One campaign and one attack per province, and one poll per issue in each province: a second one replaces the first. In the pre-election, campaigns never replace each other, so a faction can spend every action campaigning, several in one province if it likes; stacking one spot pays less each time (see Campaign above), and costs rivals nothing. The pre-election is the time to tour the provinces whose seats are in play.
 
 **Programme changes:** recording a new programme outside a pre-election costs every member of the party `programme.flipPenalty` popularity for each issue whose stance changes sign (For to Against, or the reverse, at any strength). Adding a stance, dropping one, or changing its strength is free. During a pre-election, programmes are manifestos and change freely.
 
@@ -829,9 +829,9 @@ The Franchise: *For*
 | --- | --- |
 | `/campaign issue [province] [stance]` | Campaigns on an issue in one province, the faction's home province by default. The stance defaults to the programme stance; giving a different one is off-programme, and needs a Confirm. |
 | `/attack faction issue [province]` | Attacks a rival's stance in one province, the attacker's home province by default. |
-| `/poll issue` | Polls an issue: its national salience and its opinion in every province. The answer comes back in words. |
+| `/poll issue [province]` | Polls an issue in one province, the faction's home province by default: its national salience and its opinion there. The answer comes back in words. |
 
-A faction may have at most as many pending actions as the turn allows, of any kinds: two campaigns in different provinces are allowed, and during the pre-election any number of campaigns, anywhere. A campaign or attack in a province where the faction already has one of that kind replaces it, and so does a poll on an issue it is already polling; the reply names what was replaced. Pending actions are cancelled from `/me`. Both actions resolve simultaneously with everyone else's (section 5), so a poll never sees the effect of the same turn's campaign.
+A faction may have at most as many pending actions as the turn allows, of any kinds: two campaigns in different provinces are allowed, and during the pre-election any number of campaigns, anywhere. A campaign or attack in a province where the faction already has one of that kind replaces it, and so does a poll on an issue it is already polling in that province; the reply names what was replaced. Pending actions are cancelled from `/me`. Both actions resolve simultaneously with everyone else's (section 5), so a poll never sees the effect of the same turn's campaign.
 
 **Opposition** (opposition factions only; the private bill, the third opposition action, is proposed with `/bill propose` below)
 
@@ -1127,7 +1127,7 @@ A counted bill's result post shows both chambers' totals and a vote chart for ea
 - **Favour:** 70 or more is *content*, 50–69 *calm*, 30–49 *restless*, 10–29 *resentful*, and below 10 *defiant*.
 - **Discontent:** below 2 is *quiet*, 2–4 *grumbling*, 4–6 *restless*, 6–8 *unruly*, and 8 or more *rioting*.
 
-A poll reads, for example: "Across the kingdom, Social Reform is *a burning question*. By province:", then one line per province such as "- In North Arpal, the people are *strongly for* it."
+A poll reads, for example: "Across the kingdom, Social Reform is *a burning question*." then "In North Arpal, the people are *strongly for* it."
 
 **Voice.** Everything the bot posts publicly is written in the world's voice. The resolution summary reads as the news of the season. GM acts (appointing a Chancellor, imposing a cabinet, summoning the Assembly after an election, `/gm proclaim`) are posted as royal proclamations, under the heading "By His Majesty's Command". Campaign days are dispatches from the hustings. GM alerts and private errors stay plain.
 

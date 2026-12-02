@@ -18,7 +18,7 @@ public class ActionPlannerTests
         new(id, faction, ActionKind.Attack, issue, Home, null, false, target, DateTimeOffset.UnixEpoch);
 
     private static PendingAction Poll(long id, ulong faction, string issue) =>
-        new(id, faction, ActionKind.Poll, issue, null, null, false, null, DateTimeOffset.UnixEpoch);
+        new(id, faction, ActionKind.Poll, issue, Home, null, false, null, DateTimeOffset.UnixEpoch);
 
     private static ActionStartState Start(
         Func<PendingAction, AttackTarget>? targets = null,
@@ -95,12 +95,14 @@ public class ActionPlannerTests
     }
 
     [Fact]
-    public void Slots_ReplaceTheSameKindInTheSameProvince_OrAPollOnTheSameIssue()
+    public void Slots_ReplaceTheSameKindInTheSameProvince_OrAPollOnTheSameIssueThere()
     {
         IReadOnlyList<PendingAction> pending = [Campaign(1, 10, "labour", Stance.For, "north"), Poll(2, 10, "labour")];
 
         Assert.Equal(1, ActionPlanner.SlotFor(pending, ActionKind.Campaign, "tariffs", "north", 2).Replaces?.Id);
-        Assert.Equal(2, ActionPlanner.SlotFor(pending, ActionKind.Poll, "labour", null, 2).Replaces?.Id);
+        Assert.Equal(2, ActionPlanner.SlotFor(pending, ActionKind.Poll, "labour", Home, 2).Replaces?.Id);
+        Assert.Null(ActionPlanner.SlotFor(pending, ActionKind.Poll, "labour", "south", 3).Replaces);
+        Assert.Null(ActionPlanner.SlotFor(pending, ActionKind.Poll, "tariffs", Home, 3).Replaces);
         Assert.False(ActionPlanner.SlotFor(pending, ActionKind.Campaign, "labour", "south", 2).Allowed);
         Assert.True(ActionPlanner.SlotFor(pending, ActionKind.Campaign, "labour", "south", 3).Allowed);
         Assert.Null(ActionPlanner.SlotFor(pending, ActionKind.Attack, "labour", "north", 3).Replaces);
@@ -115,7 +117,7 @@ public class ActionPlannerTests
         Assert.True(campaign.Allowed);
         Assert.Null(campaign.Replaces);
         Assert.False(ActionPlanner.SlotFor(pending, ActionKind.Campaign, "labour", "north", 2, campaignsStack: true).Allowed);
-        Assert.Equal(2, ActionPlanner.SlotFor(pending, ActionKind.Poll, "labour", null, 5, campaignsStack: true).Replaces?.Id);
+        Assert.Equal(2, ActionPlanner.SlotFor(pending, ActionKind.Poll, "labour", Home, 5, campaignsStack: true).Replaces?.Id);
     }
 
     [Fact]

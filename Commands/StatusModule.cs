@@ -170,7 +170,7 @@ public class StatusModule : InteractionModuleBase<SocketInteractionContext>
                         : Texts.Get("me.campaign", ("stance", action.Stance?.DisplayName()), ("issue", issue)),
                     ActionKind.Attack => Texts.Get("me.attack",
                         ("target", action.TargetFactionId is { } t ? Display.Faction(_data, t) : Texts.Get("me.unknownTarget")), ("issue", issue)),
-                    _ => Texts.Get("me.poll", ("issue", issue)),
+                    _ => Texts.Get("me.poll", ("issue", issue), ("province", Display.Province(_constants.Config, action.ProvinceId))),
                 };
                 sb.AppendLine($"- {text}");
                 if (row < 5)

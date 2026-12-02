@@ -155,7 +155,7 @@ public partial class GmModule
             }
             default:
                 return Texts.Get("gm.peek.actions.poll",
-                    ("issue", issue), ("salience", Fixed(salience)),
+                    ("issue", issue), ("province", province), ("salience", Fixed(salience)),
                     ("opinionNoise", Fixed(c.Poll.OpinionNoise)), ("salienceNoise", Fixed(c.Poll.SalienceNoise)));
         }
     }

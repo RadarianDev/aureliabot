@@ -67,18 +67,18 @@ public class WordingTests
     [Fact]
     public void PollHeadline_gives_only_the_national_salience() =>
         Assert.Equal(
-            "Across the kingdom, Free Trade is *discussed*. By province:",
+            "Across the kingdom, Free Trade is *discussed*.",
             Wording.PollHeadline("Free Trade", 2));
 
     [Fact]
     public void PollProvinceLine_gives_the_local_mood() =>
         Assert.Equal(
-            "- In North Arpal, the people are *strongly for* it.",
+            "In North Arpal, the people are *strongly for* it.",
             Wording.PollProvinceLine("North Arpal", 0.7));
 
     [Fact]
     public void PollProvinceLine_divided() =>
         Assert.Equal(
-            "- In North Arpal, the people are *divided* on it.",
+            "In North Arpal, the people are *divided* on it.",
             Wording.PollProvinceLine("North Arpal", 0.05));
 }

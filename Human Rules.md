@@ -47,11 +47,11 @@
 - Answers cost money from the minister's ministry. If it can't pay, the answer still happens, with a *complication*.
 - No answer lets the crisis run its course, and the minister loses popularity.
 ## Actions
-- Each turn, a faction takes two **actions** (five per day in the pre-election turn, four per day in a Senate campaign turn). Campaigns and attacks happen in one **province**, your home province unless you name another:
+- Each turn, a faction takes two **actions** (five per day in the pre-election turn, four per day in a Senate campaign turn). Every action happens in one **province**, your home province unless you name another:
 	- **Campaign** on an issue: a politician talking about an issue people care about always wins some popularity there, the more the issue matters. On top of that you gain if the province agrees with you, and lose if it doesn't.
 	- **Attack** a rival's stance: if the province disagrees with them, they lose popularity there. Otherwise it backfires, and you lose some there.
-	- **Poll** an issue: how much the kingdom cares about it, and how every province feels. There is no national mood to poll: campaigns, attacks and crises are all judged province by province.
-- You can run one campaign and one attack in each province per turn, and one poll per issue. In the pre-election there is no limit on campaigns: run as many as you like, in any provinces, even several on the same issue in the same place.
+	- **Poll** an issue in one province, your home province unless you name another: how much the kingdom cares about the issue, and how that province feels. There is no national mood to poll: campaigns, attacks and crises are all judged province by province.
+- You can run one campaign and one attack in each province per turn, and one poll per issue in each province. In the pre-election there is no limit on campaigns: run as many as you like, in any provinces, even several on the same issue in the same place.
 - A faction campaigns on its party's stance by default. It may take a different one, but that is announced as going **off-programme**.
 - A faction's **stance** on an issue is the last one it took in public: its party's programme, a campaign, or a vote once counted (voting Yes on a bill takes the bill's side of the issue, No takes the other). That is the stance rivals can attack. Factions of the same party can't attack each other.
 - Each province is judged on its own mood. The more factions campaign on the same side of an issue in the same province in a turn, the less each gains.
@@ -72,7 +72,7 @@
 - A bill proposed during a turn is voted on during the next turn, and counted when that turn ends. Only one bill per issue can be before the Assembly at a time.
 - Cabinet and no-confidence votes stay open until the end of the next turn. Each faction votes all its seats one way, and a bill passes when more seats vote for it than against.
 - On bills and cabinet votes, a party member who doesn't vote follows the first of the party's factions to vote Yes or No. Voting yourself, even to abstain, always keeps your own vote. Following a vote takes no stance. A vote of no confidence is never followed.
-- A faction whose seats are not cast on a vote, because it neither voted (abstaining counts as voting) nor had a party vote to follow, loses 2 popularity. A party member who doesn't vote and follows its party instead loses 0.5. Either way the faction is told privately; the GM sees it too, but it is not published.
+- A faction whose seats are not cast on a vote, because it neither voted (abstaining counts as voting) nor had a party vote to follow, loses 2 popularity. A party member who doesn't vote and follows its party instead loses 1. Either way the faction is told privately; the GM sees it too, but it is not published.
 - Votes are **secret** until the count: nobody sees how many seats stand for or against, or who voted how, until the vote is resolved. Then the totals and each faction's vote are published. The one exception is that a member who hasn't voted can see which way their own party is voting so far.
 - A passed bill becomes **law**: its effects apply, and its proposer gains popularity if the people back the bill's side of the issue, or loses some if they don't. The issue stays open unless the law settles it.
 - Laws can change the rules themselves, from taxes to the number of seats.

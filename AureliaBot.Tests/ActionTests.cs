@@ -94,14 +94,14 @@ public class ActionTests : IDisposable
     }
 
     [Fact]
-    public void APollOnTheSameIssue_ReplacesTheFirst_AndOnAnotherIssueIsKept()
+    public void APollOnTheSameIssueInTheSameProvince_ReplacesTheFirst_AndOnAnotherIssueIsKept()
     {
         var first = Poll(Liberal1, Labour);
 
         Assert.Equal(SubmitActionOutcome.Replaced, Poll(Liberal1, Labour).Outcome);
         Assert.Equal(SubmitActionOutcome.Submitted, Poll(Liberal1, Tariffs).Outcome);
         Assert.Equal(2, Db.GetPendingActions(Liberal1).Count);
-        Assert.All(Db.GetPendingActions(Liberal1), a => Assert.Null(a.ProvinceId));
+        Assert.All(Db.GetPendingActions(Liberal1), a => Assert.NotNull(a.ProvinceId));
         Assert.DoesNotContain(Db.GetPendingActions(Liberal1), a => a.Id == first.Action!.Id);
     }
 

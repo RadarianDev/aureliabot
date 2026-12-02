@@ -61,7 +61,7 @@ internal static class ActionPlanner
     }
 
     public static bool SameSlot(PendingAction action, ActionKind kind, string issueId, string? provinceId) =>
-        action.Kind == kind && (kind == ActionKind.Poll ? action.IssueId == issueId : action.ProvinceId == provinceId);
+        action.Kind == kind && action.ProvinceId == provinceId && (kind != ActionKind.Poll || action.IssueId == issueId);
 
     public static ActionSlot SlotFor(
         IReadOnlyList<PendingAction> pending, ActionKind kind, string issueId, string? provinceId, int maxPending, bool campaignsStack = false)
@@ -163,6 +163,8 @@ internal static class ActionPlanner
     {
         if (!start.IssueOpen(action.IssueId))
             return Fizzle(action, Texts.Get("data.action.fizzledClosed"), Texts.Get("data.action.pollClosed"));
+        if (action.ProvinceId is null)
+            return Fizzle(action, Texts.Get("data.action.fizzledNoProvince"), Texts.Get("data.action.pollNoProvince"));
         var line = scoring.Poll(action);
         return new ActionOutcome(action, false, 0, 0, null, Texts.Get("data.action.pollDelivered"), line);
     }

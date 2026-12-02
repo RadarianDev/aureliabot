@@ -10,7 +10,7 @@ industrial:
 farmland:
   name: Farmland
   description: Wheat and pasture, held by landlords and worked by tenants.
-  biases: { free_trade: -0.5, rearmament: -0.2, electoral_reform: -0.3, social_reform: -0.3, integration: -0.2 }
+  biases: { free_trade: -0.5, rearmament: -0.2, electoral_reform: -0.3, social_reform: -0.3, integration: -0.2, public_works: -0.2 }
 frontier:
   name: Frontier
   description: A border with a foreign power, watched from both sides.

@@ -149,8 +149,8 @@ public partial class DatabaseService
         var offProgramme = false;
         Stance? recordedStance = null;
         ulong? target = null;
-        var province = kind == ActionKind.Poll ? null : provinceId ?? faction.HomeProvinceId;
-        if (kind != ActionKind.Poll && (province is null || GetProvincesTx(conn, tx).All(p => p.Id != province)))
+        var province = provinceId ?? faction.HomeProvinceId;
+        if (province is null || GetProvincesTx(conn, tx).All(p => p.Id != province))
             return new SubmitActionResult(SubmitActionOutcome.UnknownProvince, null, null, pending);
 
         switch (kind)
@@ -348,18 +348,17 @@ public partial class DatabaseService
         var poll = config.Constants.Poll;
         var salienceRange = config.Constants.Salience;
         var issue = snapshot.Issue(action.IssueId)!;
-        double Noisy(double opinion) => Math.Clamp(opinion + Noise(random, poll.OpinionNoise), -1, 1);
         var noisySalience = Math.Clamp(issue.Salience + Noise(random, poll.SalienceNoise), salienceRange.Min, salienceRange.Max);
-        var lines = new List<string> { Wording.PollHeadline(issue.Title, noisySalience) };
-        lines.AddRange(snapshot.Provinces.Select(p => Wording.PollProvinceLine(p.Name, Noisy(snapshot.Provincial(action.IssueId, p.Id)))));
-        return string.Join("\n", lines);
+        var province = snapshot.Provinces.First(p => p.Id == action.ProvinceId);
+        var noisyOpinion = Math.Clamp(snapshot.Provincial(action.IssueId, province.Id) + Noise(random, poll.OpinionNoise), -1, 1);
+        return $"{Wording.PollHeadline(issue.Title, noisySalience)}\n{Wording.PollProvinceLine(province.Name, noisyOpinion)}";
     }
 
     private static double Noise(IRandomSource random, double amplitude) => (random.NextDouble() * 2 - 1) * amplitude;
 
     private static List<PendingAction> WithProvincesTx(SqliteConnection conn, SqliteTransaction? tx, List<PendingAction> actions) =>
         actions
-            .Select(a => a.Kind != ActionKind.Poll && a.ProvinceId is null
+            .Select(a => a.ProvinceId is null
                 ? a with { ProvinceId = GetFactionTx(conn, tx, a.FactionId)?.HomeProvinceId }
                 : a)
             .ToList();

@@ -213,7 +213,7 @@ campaign:
     noStance: "with no stance"
     attack: "an attack on {target}'s stance on {issue} in {province}"
     nobody: "nobody"
-    poll: "a poll on {issue} in every province"
+    poll: "a poll on {issue} in {province}"
   resolves: "It resolves at the next resolution, {when}, simultaneously with everyone else's actions; results are revealed then."
   needStanceIndependent: "As an independent you must give a stance to campaign on *{issue}*."
   needStanceSilent: "Your party's programme takes no stance on *{issue}*, so you must give one. It will not count as off-programme."
@@ -224,7 +224,7 @@ campaign:
   noSuchProvince: "There is no province called \"{province}\"."
   noLongerPending: "That action is no longer pending; it was already cancelled, replaced or resolved."
   cancelled: "Cancelled {action}. You have a free action slot until the next resolution, {when}."
-  tooMany: "You already have {count} pending actions, the most you can have this turn: {actions}. Cancel one in `/me` to free a slot, or replace one: an attack in a province where you already have one, a poll on an issue you are already polling, or (outside the pre-election) a campaign in a province where you already have one, takes its place."
+  tooMany: "You already have {count} pending actions, the most you can have this turn: {actions}. Cancel one in `/me` to free a slot, or replace one: an attack in a province where you already have one, a poll on an issue you are already polling in that province, or (outside the pre-election) a campaign in a province where you already have one, takes its place."
   issueNotOpen: "That issue is no longer open."
   stanceRequired: "You must give a stance on this issue."
   provinceNotInPlay: "That province is not in play yet."
@@ -232,7 +232,7 @@ campaign:
   recorded: "Recorded {action}."
   replaces: "This replaces your pending {action}, which is cancelled."
   loggedOffProgramme: "It will be logged publicly as **off-programme** in #campaign-log."
-  pollTiming: "The poll is taken at the next resolution, {when}, against the mood at its start, and the answer, how much the kingdom cares and how each province feels, comes to your private channel in words."
+  pollTiming: "The poll is taken at the next resolution, {when}, against the mood at its start, and the answer, how much the kingdom cares and how that province feels, comes to your private channel in words."
   postedWithResolution: "Campaigns and attacks are posted to #campaign-log with the resolution."
   pendingCount: "Pending actions: {count} of {max}."
   noOpenIssue: "There is no open issue \"{issue}\". Pick one from the list."
@@ -446,9 +446,9 @@ me:
   campaignOff: "Campaign *{stance}* on {issue} (off-programme)"
   attack: "Attack {target} on {issue}"
   unknownTarget: "?"
-  poll: "Poll {issue} in every province"
+  poll: "Poll {issue} in {province}"
   cancelButton: "Cancel {kind}"
-  noActions: "You have {count} actions this turn: `/campaign` or `/attack` in a province, or `/poll` an issue."
+  noActions: "You have {count} actions this turn: `/campaign` or `/attack` in a province, or `/poll` an issue in a province."
   waiting: "**Waiting on you**"
   nothingWaiting: "**Nothing is waiting on you.**"
   independentPreElection: "You are independent, and only parties stand in elections: `/party apply` to join one this season."
@@ -477,7 +477,7 @@ help:
     Each turn you take up to {actionsPerTurn} actions, and {actionsPerDay} a day in the pre-election. Campaigns and attacks happen in one province, your home province unless you name another:
     - **Campaign** on an issue: talking about an issue people care about always wins you some popularity there, and more if the province agrees with you.
     - **Attack** a rival's stance: they lose popularity there if the province disagrees with them; otherwise it backfires on you.
-    - **Poll** an issue: how much the kingdom cares, and how every province feels about it.
+    - **Poll** an issue in one province: how much the kingdom cares, and how that province feels about it.
     You can run one campaign and one attack per province each turn; in the pre-election, campaigns are unlimited. A province tires of hearing you on the same issue: each campaign there on it wins less than the last, until you give it a rest for a turn or two. Campaigning off your party's programme wins less too. Popularity is kept per province, and what you win in one province spreads to the rest of the kingdom over the following seasons.
     All actions are revealed together when the turn ends.
   opposition: |-
@@ -853,7 +853,7 @@ gm:
       offProgramme: " · off-programme × {offProgramme}"
       attackHits: "- Attack on {target}'s {stance} on {issue} in {province} (opinion there {opinion}, score {score}): lands, −{factor} × |score| × salience {salience}/3 = **{change}** to the target there"
       attackBackfires: "- Attack on {target}'s {stance} on {issue} in {province} (opinion there {opinion}, score {score}): backfires, **{change}** to the attacker there"
-      poll: "- Poll {issue} in every province: salience {salience} (noise ±{opinionNoise} on each province's opinion and ±{salienceNoise} on salience)"
+      poll: "- Poll {issue} in {province}: salience {salience} (noise ±{opinionNoise} on its opinion and ±{salienceNoise} on salience)"
       popularityHeading: "**Popularity** (now → after the actions)"
       popularityLine: "- {faction} in {province}: {before} {change} → **{after}**"
       noChange: "No popularity changes."
@@ -1481,11 +1481,11 @@ wording:
     unruly: unruly
     rioting: rioting
   poll:
-    headline: "Across the kingdom, {issue} is *{salience}*. By province:"
+    headline: "Across the kingdom, {issue} is *{salience}*."
     province: In {province}
     divided: the people are *divided* on it
     mood: the people are *{mood}* it
-    provinceLine: "- {place}, {people}."
+    provinceLine: "{place}, {people}."
 
 programme:
   closed: "{issue} is closed"
@@ -1746,6 +1746,7 @@ data:
     attackFizzled: "Your attack fizzled: {reason}."
     attackNoProvince: "Your attack fizzled: it had no province to campaign in."
     pollClosed: "Your poll fizzled: the issue was closed before the resolution."
+    pollNoProvince: "Your poll fizzled: it had no province to poll in."
     campaigned: "Campaigned {stance}: {change} popularity."
     attackSucceeded: "Attack on {stance} succeeded: target {change} popularity."
     attackBackfired: "Attack on {stance} backfired: {change} popularity."
