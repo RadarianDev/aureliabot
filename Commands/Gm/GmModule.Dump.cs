@@ -3,7 +3,7 @@ using Discord.Interactions;
 
 public partial class GmModule
 {
-    [SlashCommand("dump", "Privately attach the current state and every kept snapshot as a text file, for balancing and bugfixing")]
+    [SlashCommand("dump", "Privately attach the current state and every kept snapshot as a text file, for debugging")]
     public async Task DumpAsync()
     {
         await DeferAsync(ephemeral: true);
