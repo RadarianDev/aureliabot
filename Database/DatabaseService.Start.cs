@@ -74,7 +74,7 @@ public partial class DatabaseService
 
         PostLedgerTx(conn, tx, LedgerAccount.Reserve, c.Reserve.Start, LedgerKind.CarryOver, Texts.Get("data.ledger.openingReserve"), "start", null, publicNow: true);
         ComputeBudgetTx(conn, tx, config, c.Start.Year);
-        OpenFiscalYearTx(conn, tx, config, c.Start.Year, c.DefaultAllocation, report);
+        CarryOverTx(conn, tx, config, OpenFiscalYearTx(conn, tx, config, c.Start.Year, c.DefaultAllocation, report).CarryOver);
 
         FireDueEventsTx(conn, tx, config, report);
         Exec(conn, tx, "DELETE FROM stat_history;");

@@ -115,6 +115,9 @@ public partial class DatabaseService
         return cabinet?.HolderOf(ministry) ?? cabinet?.ChancellorId;
     }
 
+    private static Dictionary<Ministry, ulong?> ResponsibleMinistersTx(SqliteConnection conn, SqliteTransaction? tx) =>
+        Enum.GetValues<Ministry>().ToDictionary(m => m, m => ResponsibleMinisterTx(conn, tx, m));
+
     public OppositionStanding GetOppositionStanding(ulong factionId, GameConstants constants)
     {
         using var conn = Open();

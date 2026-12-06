@@ -10,7 +10,9 @@ public sealed record FiscalYear(int Year, double Economy, double TaxRate, decima
 
 public sealed record FiscalOpening(
     int Year, decimal Budget, IReadOnlyDictionary<Ministry, decimal> Amounts, decimal ToReserve, bool Submitted,
-    double NavyShare, double LastNavyShare, NavyReaction Reaction);
+    double NavyShare, double LastNavyShare, NavyReaction Reaction, PendingCarryOver CarryOver);
+
+public sealed record PendingCarryOver(int FiscalYear, IReadOnlyDictionary<Ministry, decimal> Balances, long LedgerMark, decimal ReserveBefore);
 
 public sealed record AllocationWindow(string? Refusal, int Year, decimal Budget, IReadOnlyDictionary<Ministry, decimal> Prefill);
 
@@ -123,14 +125,9 @@ public partial class DatabaseService
         return Math.Round(budget * (decimal)lastNavyShare, 2, MidpointRounding.AwayFromZero) == navy ? lastNavyShare : (double)(navy / budget);
     }
 
-    private static void FiscalStepTx(SqliteConnection conn, SqliteTransaction tx, GameState state, GameConfig config, ResolutionReport report)
-    {
-        if (state.Season == Season.Autumn) BudgetStepTx(conn, tx, state, config, report);
-        else if (state.Season == Season.Winter) OpeningStepTx(conn, tx, state, config, report);
-    }
-
     private static void BudgetStepTx(SqliteConnection conn, SqliteTransaction tx, GameState state, GameConfig config, ResolutionReport report)
     {
+        if (state.Season != Season.Autumn) return;
         var year = state.Year + 1;
         var budget = ComputeBudgetTx(conn, tx, config, year);
         var cabinet = GetSittingCabinetTx(conn, tx);
@@ -144,8 +141,9 @@ public partial class DatabaseService
             report.AddPrivate(minister, Texts.Get("fiscal.private.budget", ("year", year), ("budget", Display.Crowns(budget))));
     }
 
-    private static void OpeningStepTx(SqliteConnection conn, SqliteTransaction tx, GameState state, GameConfig config, ResolutionReport report)
+    private static PendingCarryOver? OpeningStepTx(SqliteConnection conn, SqliteTransaction tx, GameState state, GameConfig config, ResolutionReport report)
     {
+        if (state.Season != Season.Winter) return null;
         var year = state.Year + 1;
         if (GetFiscalYearTx(conn, tx, year) is null) ComputeBudgetTx(conn, tx, config, year);
         var budget = GetBudgetTx(conn, tx, year);
@@ -163,6 +161,7 @@ public partial class DatabaseService
         if (!submitted) report.News.Add(Texts.Get("fiscal.news.repeated"));
         if (opening.Reaction == NavyReaction.Pleased) report.News.Add(Texts.Get("fiscal.news.pleased"));
         if (opening.Reaction == NavyReaction.Insulted) report.News.Add(Texts.Get("fiscal.news.insulted"));
+        return opening.CarryOver;
     }
 
     private static Dictionary<Ministry, double> PreviousSharesTx(SqliteConnection conn, SqliteTransaction tx, GameConfig config, int previousYear)
@@ -319,19 +318,8 @@ public partial class DatabaseService
         var c = config.Constants;
         var budget = GetBudgetTx(conn, tx, fiscalYear);
         var source = fiscalYear.ToString(CultureInfo.InvariantCulture);
-
-        foreach (var ministry in Purses.Where(m => m != Ministry.Navy))
-        {
-            var leftover = GetBalanceTx(conn, tx, (LedgerAccount)(int)ministry);
-            if (leftover > 0)
-            {
-                PostLedgerTx(conn, tx, (LedgerAccount)(int)ministry, -leftover, LedgerKind.CarryOver, Texts.Get("data.ledger.unspentToReserve", ("year", fiscalYear - 1)), "fiscal", source, true);
-                PostLedgerTx(conn, tx, LedgerAccount.Reserve, leftover, LedgerKind.CarryOver, Texts.Get("data.ledger.unspentFrom", ("year", fiscalYear - 1), ("ministry", ministry.DisplayName())), "fiscal", source, true);
-            }
-        }
-
-        var reserve = GetBalanceTx(conn, tx, LedgerAccount.Reserve);
-        PostLedgerTx(conn, tx, LedgerAccount.Reserve, reserve * (decimal)c.Reserve.Interest, LedgerKind.Interest, Texts.Get("data.ledger.interest", ("year", fiscalYear)), "fiscal", source, true);
+        var lastYearsBalances = Purses.Where(m => m != Ministry.Navy).ToDictionary(m => m, m => GetBalanceTx(conn, tx, (LedgerAccount)(int)m));
+        var reserveBefore = GetBalanceTx(conn, tx, LedgerAccount.Reserve);
 
         var amounts = FitToBudget(requested, budget);
         foreach (var (ministry, amount) in amounts)
@@ -350,7 +338,8 @@ public partial class DatabaseService
         if (toReserve > 0)
             PostLedgerTx(conn, tx, LedgerAccount.Reserve, toReserve, LedgerKind.Allocation, Texts.Get("data.ledger.unallocated", ("year", fiscalYear)), "fiscal", source, true);
 
-        PayUpkeepTx(conn, tx, config, fiscalYear, report);
+        PayUpkeepTx(conn, tx, config, fiscalYear, amounts, report);
+        var carryOver = new PendingCarryOver(fiscalYear, lastYearsBalances, LastLedgerIdTx(conn, tx), reserveBefore);
 
         var state = GetGameStateTx(conn, tx);
         var navyShare = NavyShareOf(budget, amounts[Ministry.Navy], state.LastNavyShare);
@@ -362,10 +351,50 @@ public partial class DatabaseService
             SetStateTx(conn, tx, "last_navy_share", navyShare);
         }
         return new FiscalOpening(fiscalYear, budget, amounts, Math.Max(0, toReserve), submitted, navyShare, state.LastNavyShare,
-            ReactionTo(navyShare, state.LastNavyShare));
+            ReactionTo(navyShare, state.LastNavyShare), carryOver);
     }
 
-    private static void PayUpkeepTx(SqliteConnection conn, SqliteTransaction tx, GameConfig config, int fiscalYear, ResolutionReport report)
+    private static void CarryOverTx(SqliteConnection conn, SqliteTransaction tx, GameConfig config, PendingCarryOver? pending)
+    {
+        if (pending is not { } carry) return;
+        var source = carry.FiscalYear.ToString(CultureInfo.InvariantCulture);
+        var swept = 0m;
+        foreach (var (ministry, before) in carry.Balances)
+        {
+            var account = (LedgerAccount)(int)ministry;
+            var spent = SpentSinceTx(conn, tx, account, carry.LedgerMark);
+            var leftover = Math.Min(GetBalanceTx(conn, tx, account), Math.Max(0, before - spent));
+            if (leftover <= 0) continue;
+            PostLedgerTx(conn, tx, account, -leftover, LedgerKind.CarryOver, Texts.Get("data.ledger.unspentToReserve", ("year", carry.FiscalYear - 1)), "fiscal", source, true);
+            PostLedgerTx(conn, tx, LedgerAccount.Reserve, leftover, LedgerKind.CarryOver, Texts.Get("data.ledger.unspentFrom", ("year", carry.FiscalYear - 1), ("ministry", ministry.DisplayName())), "fiscal", source, true);
+            swept += leftover;
+        }
+        PostLedgerTx(conn, tx, LedgerAccount.Reserve, (carry.ReserveBefore + swept) * (decimal)config.Constants.Reserve.Interest, LedgerKind.Interest,
+            Texts.Get("data.ledger.interest", ("year", carry.FiscalYear)), "fiscal", source, true);
+    }
+
+    private static long LastLedgerIdTx(SqliteConnection conn, SqliteTransaction tx) =>
+        Convert.ToInt64(CrisisScalarTx(conn, tx, "SELECT COALESCE(MAX(id), 0) FROM ledger;"));
+
+    private static decimal SpentSinceTx(SqliteConnection conn, SqliteTransaction tx, LedgerAccount account, long ledgerMark)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT amount FROM ledger WHERE account = $account AND id > $mark;";
+        cmd.Parameters.AddWithValue("$account", account.ToString());
+        cmd.Parameters.AddWithValue("$mark", ledgerMark);
+        using var r = cmd.ExecuteReader();
+        var spent = 0m;
+        while (r.Read())
+        {
+            var amount = decimal.Parse(r.GetString(0), CultureInfo.InvariantCulture);
+            if (amount < 0) spent -= amount;
+        }
+        return spent;
+    }
+
+    private static void PayUpkeepTx(
+        SqliteConnection conn, SqliteTransaction tx, GameConfig config, int fiscalYear, IReadOnlyDictionary<Ministry, decimal> allocated, ResolutionReport report)
     {
         foreach (var type in Enum.GetValues<UnitType>())
         {
@@ -374,10 +403,10 @@ public partial class DatabaseService
             var constants = config.Constants.UnitsOf(type);
             var ministry = type.MinistryOf();
             var due = constants.Upkeep * units.Count;
-            var balance = GetBalanceTx(conn, tx, (LedgerAccount)(int)ministry);
-            PostLedgerTx(conn, tx, (LedgerAccount)(int)ministry, -due, LedgerKind.Upkeep,
+            var available = allocated.GetValueOrDefault(ministry);
+            PostLedgerTx(conn, tx, (LedgerAccount)(int)ministry, -Math.Min(due, available), LedgerKind.Upkeep,
                 Texts.Get("data.ledger.upkeep", ("year", fiscalYear), ("count", units.Count), ("type", type.ToString().ToLowerInvariant())), "fiscal", fiscalYear.ToString(CultureInfo.InvariantCulture), true);
-            if (balance >= due) continue;
+            if (available >= due) continue;
 
             foreach (var unit in units)
                 Exec(conn, tx, "UPDATE units SET sides = MAX($base, sides - $step) WHERE id = $id;",

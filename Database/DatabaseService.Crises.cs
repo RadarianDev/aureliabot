@@ -284,6 +284,8 @@ public partial class DatabaseService
         if (config.Province(template.Province) is null || GetProvincesTx(conn, tx).All(p => p.Id != template.Province))
             return Texts.Get("crisis.warning.noProvince", ("id", template.Province));
 
+        var insideResolution = report is { CampaignDay: false } && report.ResolutionNumber == state.ResolutionNumber + 1;
+        var due = state.ResolutionNumber + (insideResolution ? 2 : 1);
         long? eventId = source.SourceType == "event" && long.TryParse(source.SourceId, out var parsed)
                         && Convert.ToInt64(CrisisScalarTx(conn, tx, "SELECT COUNT(*) FROM events WHERE id = $id;", ("$id", parsed))) > 0
             ? parsed
@@ -310,10 +312,10 @@ public partial class DatabaseService
         cmd.Parameters.AddWithValue("$defaultEffects", EffectParser.Format(template.Default.Effects));
         cmd.Parameters.AddWithValue("$now", Now());
         cmd.Parameters.AddWithValue("$posted", state.ResolutionNumber);
-        cmd.Parameters.AddWithValue("$due", state.ResolutionNumber + 1);
+        cmd.Parameters.AddWithValue("$due", due);
         var id = (long)cmd.ExecuteScalar()!;
         MarkTemplatePostedTx(conn, tx, template.Id);
-        LogTx(conn, tx, LogKinds.StateChange, "crisis", $"Crisis {id} ({template.Id}) posted for {template.Ministry}, due at resolution {state.ResolutionNumber + 1}.", isPublic: true);
+        LogTx(conn, tx, LogKinds.StateChange, "crisis", $"Crisis {id} ({template.Id}) posted for {template.Ministry}, due at resolution {due}.", isPublic: true);
 
         if (report is not null)
         {
@@ -423,16 +425,19 @@ public partial class DatabaseService
         using var tx = conn.BeginTransaction();
         var state = GetGameStateTx(conn, tx);
         var report = new ResolutionReport { ResolutionNumber = state.ResolutionNumber + 1, FromSeason = state.Season, FromYear = state.Year };
-        ResolveDueCrisesTx(conn, tx, state, config, report, rules);
+        ResolveDueCrisesTx(conn, tx, state, config, report, ResponsibleMinistersTx(conn, tx), rules);
         tx.Commit();
         return report;
     }
 
-    private static void ResolveDueCrisesTx(SqliteConnection conn, SqliteTransaction tx, GameState state, GameConfig config, ResolutionReport report) =>
-        ResolveDueCrisesTx(conn, tx, state, config, report, CrisisRules.Standard);
+    private static void ResolveDueCrisesTx(
+        SqliteConnection conn, SqliteTransaction tx, GameState state, GameConfig config, ResolutionReport report,
+        IReadOnlyDictionary<Ministry, ulong?> sittingMinisters) =>
+        ResolveDueCrisesTx(conn, tx, state, config, report, sittingMinisters, CrisisRules.Standard);
 
     private static void ResolveDueCrisesTx(
-        SqliteConnection conn, SqliteTransaction tx, GameState state, GameConfig config, ResolutionReport report, CrisisRules rules)
+        SqliteConnection conn, SqliteTransaction tx, GameState state, GameConfig config, ResolutionReport report,
+        IReadOnlyDictionary<Ministry, ulong?> sittingMinisters, CrisisRules rules)
     {
         var c = config.Constants;
         var due = QueryCrisesTx(conn, tx, "status = 'Live' AND due_resolution <= $resolution", ("$resolution", state.ResolutionNumber + 1));
@@ -443,7 +448,7 @@ public partial class DatabaseService
         {
             var opinion = snapshot.Provincial(crisis.IssueId, crisis.ProvinceId);
             var salience = snapshot.Salience(crisis.IssueId);
-            var minister = ResponsibleMinisterTx(conn, tx, crisis.Ministry);
+            var minister = sittingMinisters[crisis.Ministry];
             var answer = minister is { } current && crisis.ResponderId == current ? crisis.Chosen : null;
             var texts = new List<string>();
             var effects = new List<Effect>();

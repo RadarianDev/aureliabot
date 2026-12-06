@@ -651,11 +651,13 @@ The responsible minister is whoever holds the ministry at the deadline, or the C
 
    `share_p` is province p's share of the population, so conditions and unrest cost in proportion to the people they touch. The middle term weights the `growth` of each province's conditions by that share: Famine (−0.03) in Aurenten, about 16% of the people, costs about 0.5% a year. The last term is the **unrest drag**. Each season, after discontent drifts, the bot records `Σ_p share_p × max(0, discontent_p − discontent.rest)`. `unrest` is the average of the seasons recorded since the last Budget, so a riot in Spring still costs at Winter, and the record starts afresh after each Budget. Before any season is recorded (at game start), the current value is used. At 0.01, Aurenten held at 2 above rest for the year costs about 0.3%, and the whole nation at discontent 7 costs 4%, against the base 1% growth. Then `Budget = economy × taxRate`; this is the **available** Budget.
 2. **During Winter:** the Treasury allocates the available Budget across five purses: War, Interior, CommerceLabor, Treasury and Navy. Anything unallocated goes to the reserve.
-3. **Start of Spring:**
-   - leftover balances from last year's purses move to the reserve;
-   - the reserve grows by `reserve.interest`;
-   - the new allocation applies. If none was submitted, last year's percentages repeat; the first year uses `defaultAllocation`;
-   - yearly upkeep is paid: divisions from the War purse, gendarmerie from the Interior purse. A purse that cannot cover all of its upkeep is emptied, every one of its units loses one training step (`sidesStep` sides, never below `baseSides`), and the GM is alerted.
+3. **Start of Spring:** first thing in the resolution, before crises and projects are paid,
+   - the new allocation is added to the purses. If none was submitted, last year's percentages repeat; the first year uses `defaultAllocation`;
+   - yearly upkeep is paid out of the new allocation: divisions from the War purse, gendarmerie from the Interior purse. A purse whose allocation cannot cover all of its upkeep loses the whole allocation, every one of its units loses one training step (`sidesStep` sides, never below `baseSides`), and the GM is alerted.
+
+   So this resolution's crises, projects and law effects can spend last year's leftover and the new allocation together. Once the projects are paid (step 5 of section 7),
+   - what is left of last year's balances moves to the reserve. Spending this resolution comes out of last year's money first, so a purse sweeps `min(balance, max(0, last year's balance − spent this resolution))`;
+   - the reserve grows by `reserve.interest`, on the reserve as it stood before the new allocation plus the swept leftovers.
 4. **The Navy purse** is a contribution, not spending money. It is paid out at once. navyShare is the Navy allocation divided by the available Budget, and Anzaria judges the change, and remembers it: both `favour` and `favourBaseline` move by `(navyShare − lastNavyShare) × navyFactor`, then `lastNavyShare = navyShare`. A raise pleases the nobles, a cut insults them, and since the baseline moves too, the change lasts instead of drifting away. An unchanged contribution leaves Favour to drift.
 5. **Game start:** the reserve starts at `reserve.start`, `lastNavyShare` starts at the Navy share of `defaultAllocation`, and steps 1, 3 and 4 run once with `defaultAllocation`.
 
@@ -911,6 +913,7 @@ The GM's commands are split in two groups: `/gm` runs the game, and `/content` (
 | `/gm reload` | Reloads `constants.yaml`. |
 | `/gm version` | Privately shows the commit the running bot was built from and when it started, the commit the checkout in the game root is on, whether the two differ (pulled but not rebuilt), and how many content files the bot sees. |
 | `/gm undo` | Restores the snapshot taken before the last resolution (section 10). |
+| `/gm dump` | Privately attaches every table of every kept snapshot, oldest first, then of the current state, as a text file for balancing and bugfixing (zipped if too big for Discord). The log, ledger, stance log and stat history are written once, under the current state. |
 | `/gm agendas list` | Privately shows every faction's secret agenda with each wish's start and current value and whether it is met so far, the GM's choices waiting for the next deal, and how many factions hold each agenda. |
 | `/gm agendas deal` | Deals an agenda to every active faction without one, balanced around the GM's choices, each sent privately. Starts agendas in a running game. |
 | `/gm agendas assign faction agenda [now]` | Chooses a faction's agenda for its next deal, or with `now` replaces its current one at once (refused during the pre-election, when it sets next term's agenda instead). Warns, but allows, a repeat. |
@@ -986,8 +989,11 @@ Section 4 shows example posts next to each content format: a fired event, a pass
 
 At 08:00 (or when the GM triggers it), the bot first **snapshots** the database with the SQLite backup API, then runs these steps in order inside one database transaction. If any step throws an error, the transaction rolls back, the GM is alerted, and nothing is posted.
 
+0. **New fiscal year,** only at the start of Spring: the new allocation and upkeep land (section 5) before anything is paid, so this resolution's crises, projects and law effects can spend it alongside last year's leftover. Last year's leftover moves to the reserve at the end of step 5.
+
+Whoever is credited or blamed for the turn just ending is taken from the cabinet that sat during it, before step 1's votes: crisis answers and outcomes (step 2), finished projects (step 5) and unrest (step 6). A cabinet approved at this resolution answers only for what comes after.
 1. **Votes due:** count bills, cabinet approval and no confidence, as in section 5. A passed no-confidence motion turns the cabinet into a caretaker and calls a snap election, moving the stored pre-election to the season this resolution opens. Apply the law outcomes. Lapse no-confidence motions still gathering at their `gatherUntilResolution`.
-2. **Crises due:** resolve each one in posting order, as in section 5, then score the condemnations.
+2. **Crises due:** resolve each one in posting order, as in section 5, then score the condemnations. An answer stands even if a new cabinet takes office at this resolution. A crisis posted during the resolution itself (by a law, another crisis or a finished project) is due at the following one, so its minister gets a whole turn.
 3. **Questions due:** apply the penalty and the reward for each unanswered question.
 4. **Campaign actions:** resolve campaigns, attacks and polls simultaneously (section 5), and deliver poll results privately.
 5. **Standing work:**
@@ -996,7 +1002,7 @@ At 08:00 (or when the GM triggers it), the bot first **snapshots** the database 
 6. **Seasonal changes:** unrest costs the government (below), then salience decay, discontent drift, Favour drift and popularity drift.
 
    **Unrest:** in every province whose discontent is above `unrest.from`, each cabinet member loses `unrest.cabinet` popularity there per point above it, and every other member of a governing party `unrest.backbench`, as a regional change. #news names the provinces where the government lost standing.
-7. **Fiscal steps,** only at the start of Winter or Spring (section 5).
+7. **Budget,** only at the start of Winter (section 5).
 8. **Election,** only at the end of a pre-election: cancel open votes and drop pending join applications (section 5), then run section 8. At the end of a Senate campaign turn, drop pending join applications and run the Senate election (section 8), after the Assembly election if both are due. A Senate election cancels no votes.
 9. **Advance** the season, and the year after Winter. Lift cooldowns that have expired, returning those bills to Available. Increment `resolutionNumber` and schedule the next resolution.
 10. **Events:** the new turn starts, so every queued event whose `fireAtResolution` has come fires in the order it was queued, and its effects apply. Issues it opens are open from this turn, and crises it posts are due at the next resolution, so a minister always has the whole turn to answer. Then open the bills scheduled for this turn, due at the next resolution, or cancel them if this turn is a pre-election (section 5).

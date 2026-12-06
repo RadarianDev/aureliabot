@@ -65,6 +65,12 @@ public partial class SnapshotService
         }
     }
 
+    public StateDumpFile Dump()
+    {
+        lock (_gate)
+            return StateDump.Build(_data.ConnectionString, _data.GetGameState(), List(), _clock().ToUniversalTime());
+    }
+
     public IReadOnlyList<SnapshotInfo> List()
     {
         if (!Directory.Exists(_folder))

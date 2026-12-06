@@ -4,9 +4,9 @@ using Microsoft.Data.Sqlite;
 
 public partial class DatabaseService
 {
-    private static void UnrestCostsGovernmentTx(SqliteConnection conn, SqliteTransaction tx, GameConfig config, ResolutionReport report)
+    private static void UnrestCostsGovernmentTx(SqliteConnection conn, SqliteTransaction tx, Cabinet? sittingCabinet, GameConfig config, ResolutionReport report)
     {
-        if (GetSittingCabinetTx(conn, tx) is not { } cabinet) return;
+        if (sittingCabinet is not { } cabinet) return;
         var c = config.Constants;
         var holders = cabinet.Holders.ToHashSet();
         var factions = QueryFactionsTx(conn, tx, "status = 'Active'");

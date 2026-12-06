@@ -322,7 +322,9 @@ public partial class DatabaseService
         return null;
     }
 
-    private static void PayProjectsTx(SqliteConnection conn, SqliteTransaction tx, GameState state, GameConfig config, ResolutionReport report)
+    private static void PayProjectsTx(
+        SqliteConnection conn, SqliteTransaction tx, GameState state, GameConfig config, ResolutionReport report,
+        IReadOnlyDictionary<Ministry, ulong?> sittingMinisters)
     {
         var current = state.ResolutionNumber + 1;
         var graft = config.Constants.Project.Graft;
@@ -332,7 +334,7 @@ public partial class DatabaseService
             if (GetProjectTx(conn, tx, id) is not { IsLive: true } project) continue;
             if (project.IsComplete)
             {
-                FinishProjectTx(conn, tx, project, current, config, report);
+                FinishProjectTx(conn, tx, project, current, config, report, sittingMinisters[project.Purse]);
                 continue;
             }
             if (project.FirstPaymentResolution > current) continue;
@@ -359,7 +361,7 @@ public partial class DatabaseService
             Exec(conn, tx, "UPDATE projects SET progress = $progress, status = 'Active' WHERE id = $id;",
                 ("$id", project.Id), ("$progress", StoreDecimal(progress)));
             if (GetProjectTx(conn, tx, project.Id) is { IsComplete: true } paid)
-                FinishProjectTx(conn, tx, paid, current, config, report);
+                FinishProjectTx(conn, tx, paid, current, config, report, sittingMinisters[paid.Purse]);
         }
 
         foreach (var project in QueryProjectsTx(conn, tx, $"status IN {LiveProjectStatuses} AND bonus_due_resolution = $next", ("$next", current + 1)))
@@ -373,12 +375,11 @@ public partial class DatabaseService
     }
 
     private static void FinishProjectTx(
-        SqliteConnection conn, SqliteTransaction tx, LiveProject project, long current, GameConfig config, ResolutionReport report)
+        SqliteConnection conn, SqliteTransaction tx, LiveProject project, long current, GameConfig config, ResolutionReport report, ulong? minister)
     {
         Exec(conn, tx, "UPDATE projects SET status = 'Finished', progress = $price, finished_resolution = $resolution WHERE id = $id;",
             ("$id", project.Id), ("$price", StoreDecimal(project.Price)), ("$resolution", current));
 
-        var minister = ResponsibleMinisterTx(conn, tx, project.Purse);
         var source = new EffectSource(project.Title, "project", project.Id.ToString(), PublicLedger: true, ActorId: minister);
         var applied = ApplyEffectsTx(conn, tx, EffectParser.ResolveHere(project.ParsedEffects, project.ProvinceId), config, source, report)
             .Applied.ToList();

@@ -197,4 +197,30 @@ public class SnapshotTests : IDisposable
         Assert.Equal(456UL, message);
         Assert.False(SnapshotService.TryParsePost("garbage", out _, out _));
     }
+
+    [Fact]
+    public void TheDump_ListsEverySnapshotOldestFirst_ThenTheCurrentState_WithHistoryOnlyOnce()
+    {
+        Db.StartGame(DatabaseFixture.Config, DateTimeOffset.UtcNow);
+        BackupAndAdvanceClock();
+        Db.SaveGameState(Db.GetGameState() with { Economy = 4242 });
+        BackupAndAdvanceClock();
+        InsertLog("test", _now, 0, "a line\nwith a break");
+
+        var dump = _snapshots.Dump();
+        var text = new StreamReader(dump.Stream).ReadToEnd();
+
+        Assert.False(dump.Zipped);
+        Assert.EndsWith(".txt", dump.FileName);
+        Assert.Equal(2, dump.Snapshots);
+        var sections = text.Split("===== ").Where(s => s.Length > 0).ToList();
+        Assert.Equal(3, sections.Count);
+        Assert.StartsWith("Snapshot", sections[0]);
+        Assert.DoesNotContain("4242", sections[0]);
+        Assert.Contains("4242", sections[1]);
+        Assert.StartsWith("Current state", sections[2]);
+        Assert.All(sections.Take(2), s => Assert.DoesNotContain("--- log_entries", s));
+        Assert.Contains("--- log_entries", sections[2]);
+        Assert.Contains("a line\\nwith a break", sections[2]);
+    }
 }

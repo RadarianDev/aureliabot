@@ -23,17 +23,21 @@ public partial class DatabaseService
         if (state.Started)
         {
             MarkPopularityTx(conn, tx);
+            var sittingCabinet = GetSittingCabinetTx(conn, tx);
+            var sittingMinisters = ResponsibleMinistersTx(conn, tx);
+            var carryOver = OpeningStepTx(conn, tx, GetGameStateTx(conn, tx), config, report);
             CountDueReadingsTx(conn, tx, GetGameStateTx(conn, tx), config, report);
             CountDueNoConfidenceTx(conn, tx, GetGameStateTx(conn, tx), config, report);
             CountDueCabinetVotesTx(conn, tx, GetGameStateTx(conn, tx), config, report);
-            ResolveDueCrisesTx(conn, tx, GetGameStateTx(conn, tx), config, report);
+            ResolveDueCrisesTx(conn, tx, GetGameStateTx(conn, tx), config, report, sittingMinisters);
             ResolveDueQuestionsTx(conn, tx, GetGameStateTx(conn, tx), config, report);
             ResolveActionsTx(conn, tx, GetGameStateTx(conn, tx), config, random, report);
             ApplyOrdersTx(conn, tx, GetGameStateTx(conn, tx), config, random, report);
-            PayProjectsTx(conn, tx, GetGameStateTx(conn, tx), config, report);
-            UnrestCostsGovernmentTx(conn, tx, config, report);
+            PayProjectsTx(conn, tx, GetGameStateTx(conn, tx), config, report, sittingMinisters);
+            CarryOverTx(conn, tx, config, carryOver);
+            UnrestCostsGovernmentTx(conn, tx, sittingCabinet, config, report);
             SeasonalChangesTx(conn, tx, GetGameStateTx(conn, tx), config);
-            FiscalStepTx(conn, tx, GetGameStateTx(conn, tx), config, report);
+            BudgetStepTx(conn, tx, GetGameStateTx(conn, tx), config, report);
         }
 
         state = GetGameStateTx(conn, tx);

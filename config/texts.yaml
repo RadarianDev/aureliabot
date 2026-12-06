@@ -726,6 +726,12 @@ gm:
     current: "✅ The running build matches the checkout."
     stale: "⚠️ The checkout is at a different commit from the running build: rebuild and restart the bot to run it."
     content: "Content: {count} file(s) in `{folder}`. Compare the commit with GitHub to see whether the pull got everything."
+  dump:
+    attached: "The current state and {count} snapshot(s), oldest first. Each snapshot is the game as it stood just before that season's resolution. The log, ledger, stance log and stat history are written once, under the current state, since they keep every past entry."
+    zipped: "The current state and {count} snapshot(s), oldest first, zipped because the text is too big for Discord. Each snapshot is the game as it stood just before that season's resolution. The log, ledger, stance log and stat history are written once, under the current state, since they keep every past entry."
+    snapshot: "===== Snapshot: {label}, before its resolution (taken {taken}) ====="
+    current: "===== Current state: {label} ====="
+    table: "--- {table} ({count} rows) ---"
   undo:
     noSnapshot: "There is no snapshot to restore."
     restored: "Restored the snapshot from {when}. It is {label} again, and the schedule is **paused**."
