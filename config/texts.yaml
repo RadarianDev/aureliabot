@@ -14,7 +14,9 @@ unrest:
 
 chart:
   noHistory: "There is nothing to graph yet: values are recorded at the start of the game and after every resolution."
-  legend: "{square} {name}: {first} → **{last}**"
+  legend: "{square} {name}{trend}"
+  rose: " ▲"
+  fell: " ▼"
   footer: "{from} – {to} · gridlines every {step}, from {low} to {high} · dashed lines mark each Spring"
   title:
     economy: "The economy of Aurelia"

@@ -42,12 +42,8 @@ public static class Charts
         var yearStarts = turns.Select((t, i) => i > 0 && t.Season == Season.Spring).ToList();
         var image = LineChartGenerator.Render(lines, yearStarts, scale);
 
-        var legend = shown.Select((s, i) =>
-        {
-            var known = values[i].OfType<double>().ToList();
-            return Texts.Get("chart.legend",
-                ("square", Palette[i].Square()), ("name", s.Name), ("first", format(known[0])), ("last", format(known[^1])));
-        });
+        var legend = shown.Select((s, i) => Texts.Get("chart.legend",
+            ("square", Palette[i].Square()), ("name", s.Name), ("trend", Trend(values[i].OfType<double>().ToList(), format))));
         var embed = new EmbedBuilder()
             .WithTitle(title)
             .WithColor(new Color(0xB8, 0x86, 0x0B))
@@ -59,5 +55,11 @@ public static class Charts
                 ("step", format(scale.Step)), ("low", format(scale.Low)), ("high", format(scale.High))))
             .Build();
         return new RenderedChart(embed, image, fileName);
+    }
+
+    private static string Trend(List<double> known, Func<double, string> format)
+    {
+        if (known.Count < 2 || format(known[^1]) == format(known[^2])) return "";
+        return known[^1] > known[^2] ? Texts.Get("chart.rose") : Texts.Get("chart.fell");
     }
 }
