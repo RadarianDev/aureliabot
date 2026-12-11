@@ -169,6 +169,21 @@ public partial class DatabaseService
 
         public void SetState(string column, double value) => SetStateTx(conn, tx, column, value);
 
+        public string? CallSnapElection()
+        {
+            var state = State;
+            if (state.IsPreElection) return Texts.Get("data.effect.electionUnderway");
+            var (season, year) = GameCalendar.Next(state.Season, state.Year);
+            if (GameCalendar.SeasonsBetween(season, year, state.PreElectionSeason, state.PreElectionYear) <= 0)
+                return Texts.Get("data.effect.electionAlreadyDue",
+                    ("season", GameCalendar.Label(state.PreElectionSeason, state.PreElectionYear)));
+            Exec(conn, tx, "UPDATE cabinets SET status = 'Caretaker' WHERE kind = 'Sitting' AND status = 'Approved';");
+            Exec(conn, tx, "UPDATE game_state SET pre_election_season = $season, pre_election_year = $year WHERE id = 1;",
+                ("$season", season.ToString()), ("$year", year));
+            report?.Alerts.Add(Texts.Get("alerts.snapElection", ("source", source.Label), ("season", GameCalendar.Label(season, year))));
+            return null;
+        }
+
         public decimal Balance(LedgerAccount account) => GetBalanceTx(conn, tx, account);
 
         public void PostLedger(LedgerAccount account, decimal amount) =>

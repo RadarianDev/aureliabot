@@ -12,6 +12,7 @@ public interface IEffectStore
     bool HasCondition(string provinceId, string conditionId);
 
     void SetState(string column, double value);
+    string? CallSnapElection();
 
     decimal Balance(LedgerAccount account);
     void PostLedger(LedgerAccount account, decimal amount);
@@ -104,6 +105,7 @@ public static class EffectKinds
         new StateEffect("threat", "threat", 0, 100, publicAmount: false, () => Texts.Get("effects.summary.threat")),
         new SeatsEffect(),
         new SenateEffect(),
+        new ElectionEffect(),
         new ReserveEffect(),
         new PurseEffect(),
         new DiscontentEffect(),

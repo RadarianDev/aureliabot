@@ -132,3 +132,22 @@ public sealed class PurseEffect : EffectKind
         return NumberLine(effect.Amount, Texts.Get("effects.summary.purse", ("ministry", ministry)), display, EffectSummary.FormatSigned(effect.Amount));
     }
 }
+
+public sealed class ElectionEffect : EffectKind
+{
+    public override string Prefix => "election";
+
+    public override bool IsAction => true;
+
+    public override string? Parse(string[] parts, string? rawValue, EffectParseOptions options, out double? value)
+    {
+        value = null;
+        if (parts.Length != 1) return Texts.Get("effects.errors.scalarNoId", ("prefix", Prefix));
+        return RequireNoValue(rawValue, out value);
+    }
+
+    public override string? Apply(Effect effect, IEffectStore store) => store.CallSnapElection();
+
+    public override string? SummaryLine(Effect effect, EffectNames names, DisplayConstants display) =>
+        Texts.Get("effects.summary.snapElection");
+}

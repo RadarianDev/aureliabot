@@ -1430,6 +1430,7 @@ effects:
     seats: Assembly seats
     senateEstablished: "The Senate is established"
     senateAbolished: "The Senate is abolished"
+    snapElection: "Parliament is dissolved: a snap election is called, and the cabinet stays on as caretaker"
     taxRate: Tax rate
     percent: "{amount}%"
     purse: "{ministry} purse"
@@ -1683,6 +1684,7 @@ alerts:
     cleanedUp: " Its role was deleted and its chat archived."
     changesFailed: " {count} Discord change(s) failed; see the alerts above."
   billCooldownOver: "{bill} is back from its cooldown and can be proposed again."
+  snapElection: "{source} called a snap election: the cabinet is caretaker and {season} is now the pre-election."
   noEventQueued: No event is queued for the start of the next turn, after {label}.
   eventSkipped: "Event **{title}** was due but skipped: its `when` ({when}) is false now."
   eventWhenBroken: "Event **{title}** was due but skipped: its `when` ({when}) could not be read: {error}"
@@ -1770,6 +1772,8 @@ data:
     alreadyAnnexed: "{id} is already part of the kingdom"
     noCondition: no condition {id}
     issueNotOpen: issue {id} is not open
+    electionUnderway: "this turn is already the pre-election, so no snap election is called"
+    electionAlreadyDue: "the pre-election, {season}, is already no further off, so no snap election is called"
     issueAlreadyOpen: issue {id} is already open
     noTemplate: no template {id}
     templateNotReady: template {id} is {status}, not Ready

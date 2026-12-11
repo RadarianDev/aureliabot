@@ -43,6 +43,7 @@ effects: { economy: -20, discontent.north_arpal: 1, open.social_reform: true, bi
 | `reserve` | number | The Treasury reserve. |
 | `seats` | number | Assembly size, applied at the next election. |
 | `senate` | `1` or `-1` | Establishes or abolishes the Senate. |
+| `election` | `true` | Calls a snap election, as a passed no-confidence motion does: the sitting cabinet becomes a caretaker. The next turn becomes the pre-election (from an event, the turn after the one it opens; from a law or crisis answer, the turn the resolution opens). Skipped with a GM alert if the pre-election is already that close. |
 | `purse.{ministry}` | number | Changes that ministry's current balance at once, not its yearly allocation, and never below 0. `War`, `Interior`, `CommerceLabor` or `Treasury`; never `Navy`. Shows in the ministry's ledger under the bill or event's name. |
 | `discontent.{province}` | number | Province discontent, 0–10. |
 | `condition.{province}.{condition}` | `1` or `-1` | Gives or removes a condition. |
